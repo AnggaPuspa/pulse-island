@@ -1,3 +1,4 @@
+use super::activity_label::format_agent_activity;
 use super::event_reader::AgentEvent;
 use super::pending::{PendingBroker, PendingOption, PendingRequest};
 use super::session_store::{now_ms, SessionStore};
@@ -58,10 +59,10 @@ pub fn handle_pipe_json(
         && tool_name.map(|t| t.eq_ignore_ascii_case("AskUserQuestion")).unwrap_or(false)
         && settings.agents.mode_for(&tool) == "answer";
 
-    let summary = if let Some(t) = tool_name {
-        summarize_tool_detail(t, tool_input)
+    let summary = if is_blocking_approval || is_claude_question {
+        tool_name.map(|t| summarize_tool_detail(t, tool_input)).unwrap_or_else(|| event_name.clone())
     } else {
-        event_name.clone()
+        format_agent_activity(&event_name, tool_name, tool_input)
     };
 
     if !is_blocking_approval && !is_claude_question {

@@ -93,6 +93,7 @@ function compactSize(context: PillSizeContext): PillSize {
   }
   const wide =
     context.primaryKind === "media"
+    || context.primaryKind === "agent"
     || context.primaryKind === "call"
     || context.primaryKind === "planner"
     || context.primaryKind === "service";

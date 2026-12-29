@@ -99,7 +99,10 @@ pub fn summarize_tool_detail(tool_name: &str, tool_input: Option<&Value>) -> Str
     let Some(obj) = tool_input.and_then(Value::as_object) else {
         return tool_name.to_string();
     };
-    for key in ["command", "file_path", "path", "url", "question", "query"] {
+    for key in [
+        "toolSummary", "CommandLine", "Path", "TargetFile", "focus", "Query",
+        "command", "file_path", "path", "url", "question", "query",
+    ] {
         if let Some(val) = obj.get(key).and_then(Value::as_str) {
             let trimmed = val.trim();
             if !trimmed.is_empty() {

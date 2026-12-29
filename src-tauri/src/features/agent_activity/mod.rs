@@ -1,3 +1,4 @@
+pub mod activity_label;
 pub mod commands;
 pub mod event_reader;
 pub mod hook_install;

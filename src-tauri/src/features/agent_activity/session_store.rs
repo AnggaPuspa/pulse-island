@@ -61,7 +61,9 @@ impl SessionStore {
                 existing.key = format!("cursor:{}", event.session_id);
             }
             existing.status = event.status;
-            existing.summary = event.summary;
+            if !event.summary.is_empty() {
+                existing.summary = event.summary;
+            }
             existing.project = event.project;
             existing.updated_at_ms = now;
             existing.pending = pending;

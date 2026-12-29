@@ -45,7 +45,12 @@ function pushAgent(items: CompactActivity[], input: ActivityInput): void {
   }
   const running = runningSessions(input.sessions)[0];
   if (running) {
-    items.push({ kind: "agent", leftLabel: running.agent, rightLabel: "Berjalan", status: "running" });
+    items.push({
+      kind: "agent",
+      leftLabel: running.agent,
+      rightLabel: formatAgentAction(running.summary),
+      status: "running",
+    });
     return;
   }
   if (visibleErrorBadge(input.sessions)) {
@@ -83,6 +88,24 @@ function pushMedia(items: CompactActivity[], input: ActivityInput): void {
     artistLabel: input.media.artist,
     coverDataUrl: input.media.coverDataUrl,
   });
+}
+
+const RAW_HOOK_EVENTS = new Set([
+  "preinvocation",
+  "postinvocation",
+  "userpromptsubmit",
+  "posttooluse",
+  "beforesubmitprompt",
+  "afteragentresponse",
+  "unknown",
+]);
+
+function formatAgentAction(summary: string): string {
+  const clean = summary.trim();
+  if (!clean || RAW_HOOK_EVENTS.has(clean.toLowerCase())) {
+    return "Berpikir...";
+  }
+  return clean;
 }
 
 function formatShort(remainingMs: number): string {

@@ -50,32 +50,21 @@ fn send_via_pipe(payload: &[u8]) -> Option<String> {
     use std::fs::OpenOptions;
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::fs::OpenOptionsExt;
-
-    extern "system" {
-        fn WaitNamedPipeW(lpNamedPipeName: *const u16, nTimeOut: u32) -> i32;
-    }
-
+    extern "system" { fn WaitNamedPipeW(lpNamedPipeName: *const u16, nTimeOut: u32) -> i32; }
     let name = pipe_name();
     let wide: Vec<u16> = std::ffi::OsStr::new(&name).encode_wide().chain(Some(0)).collect();
-    if unsafe { WaitNamedPipeW(wide.as_ptr(), 300) } == 0 {
-        return None;
-    }
+    if unsafe { WaitNamedPipeW(wide.as_ptr(), 300) } == 0 { return None; }
     let mut file = OpenOptions::new().read(true).write(true).custom_flags(0).open(&name).ok()?;
     file.write_all(payload).ok()?;
     file.flush().ok()?;
-
-    let mut resp = Vec::new();
-    let mut buf = [0u8; 4096];
+    let (mut resp, mut buf) = (Vec::new(), [0u8; 4096]);
     loop {
         match file.read(&mut buf) {
-            Ok(0) => break,
+            Ok(0) | Err(_) => break,
             Ok(n) => {
                 resp.extend_from_slice(&buf[..n]);
-                if resp.len() > 64 * 1024 {
-                    break;
-                }
+                if resp.len() > 64 * 1024 { break; }
             }
-            Err(_) => break,
         }
     }
     String::from_utf8(resp).ok()
@@ -112,9 +101,16 @@ fn build_pipe_message(tool: &str, stdin: &str) -> serde_json::Value {
         if let Some(val) = parsed.get(field) { msg[field] = val.clone(); }
     }
     if msg.get("tool_name").is_none() {
-        if let Some(tc) = parsed.get("toolCall") {
-            if let Some(n) = tc.get("name") { msg["tool_name"] = n.clone(); }
-            if let Some(a) = tc.get("args") { msg["tool_input"] = a.clone(); }
+        let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
+        if let Some(n) = parsed.get("toolName").or_else(|| tc.and_then(|v| v.get("name"))) {
+            msg["tool_name"] = n.clone();
+        }
+    }
+    if msg.get("tool_input").is_none() {
+        let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
+        let args = tc.and_then(|v| v.get("args").or_else(|| v.get("arguments")).or_else(|| v.get("input")));
+        if let Some(a) = parsed.get("toolInput").or(args) {
+            msg["tool_input"] = a.clone();
         }
     }
     msg
@@ -185,13 +181,14 @@ mod tests {
         let agy_in = r#"{
             "conversationId": "agy-9", "hookEventName": "PreToolUse",
             "workspacePaths": ["D:\\Proyek\\pulse-island"], "lastUserInput": "rahasia user",
-            "toolCall": { "name": "run_command", "args": { "CommandLine": "npm test" } }
+            "toolCall": { "name": "run_command", "arguments": { "CommandLine": "npm test" } }
         }"#;
         let msg = build_pipe_message("antigravity", agy_in);
-        assert_eq!(msg["agent"], "antigravity");
-        assert_eq!(msg["sessionId"], "agy-9");
-        assert_eq!(msg["tool_name"], "run_command");
+        assert_eq!((msg["agent"].as_str(), msg["sessionId"].as_str(), msg["tool_name"].as_str()), (Some("antigravity"), Some("agy-9"), Some("run_command")));
+        assert_eq!(msg["tool_input"]["CommandLine"], "npm test");
         assert!(!msg.to_string().contains("rahasia user"));
+        let direct = build_pipe_message("antigravity", r#"{"toolName":"read_file","toolInput":{"Path":"a.rs"}}"#);
+        assert_eq!((direct["tool_name"].as_str(), direct["tool_input"]["Path"].as_str()), (Some("read_file"), Some("a.rs")));
         assert_eq!(resolve_stdout("antigravity", "PreInvocation", ""), "{}");
     }
 }
