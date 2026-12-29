@@ -56,7 +56,9 @@ export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: Us
                     ) : null}
                     <span className="pi-usage-tool pi-ellipsis">{card.name}</span>
                   </span>
-                  <span className="pi-usage-plan">{card.plan}</span>
+                  <span className="pi-usage-plan" title={card.note ?? undefined}>
+                    {card.plan}
+                  </span>
                 </div>
 
                 <div className="pi-usage-windows">
@@ -95,32 +97,34 @@ export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: Us
                   ))}
                 </div>
 
-                {card.note ? (
-                  <span className="pi-usage-note pi-ellipsis" title={card.note}>
-                    {card.note}
-                  </span>
-                ) : null}
-
                 <div className="pi-usage-foot">
                   <button
                     type="button"
                     className="pi-usage-foot-row pi-tabular"
                     onClick={() => onOpenDetail(card.id, "today")}
                   >
-                    <span className="pi-text-tertiary">Hari ini</span>
-                    <span className="pi-usage-foot-val">{formatTokens(card.todayTokens)}</span>
-                    <strong>{formatUsd(card.todayCost)}</strong>
-                    <AppIcon name="chevron-right" size={14} className="pi-text-tertiary" />
+                    <span className="pi-usage-foot-top">
+                      <span className="pi-text-tertiary">Hari ini</span>
+                      <span className="pi-usage-foot-cost">
+                        <strong>{formatUsd(card.todayCost)}</strong>
+                        <AppIcon name="chevron-right" size={14} className="pi-text-tertiary" />
+                      </span>
+                    </span>
+                    <span className="pi-usage-foot-val">{formatTokens(card.todayTokens)} token</span>
                   </button>
                   <button
                     type="button"
                     className="pi-usage-foot-row pi-tabular"
                     onClick={() => onOpenDetail(card.id, "7d")}
                   >
-                    <span className="pi-text-tertiary">7 hari</span>
-                    <span className="pi-usage-foot-val">{formatTokens(card.weekTokens)}</span>
-                    <strong>{formatUsd(card.weekCost)}</strong>
-                    <AppIcon name="chevron-right" size={14} className="pi-text-tertiary" />
+                    <span className="pi-usage-foot-top">
+                      <span className="pi-text-tertiary">7 hari</span>
+                      <span className="pi-usage-foot-cost">
+                        <strong>{formatUsd(card.weekCost)}</strong>
+                        <AppIcon name="chevron-right" size={14} className="pi-text-tertiary" />
+                      </span>
+                    </span>
+                    <span className="pi-usage-foot-val">{formatTokens(card.weekTokens)} token</span>
                   </button>
                 </div>
               </div>
