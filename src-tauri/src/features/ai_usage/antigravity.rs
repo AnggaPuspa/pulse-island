@@ -46,13 +46,22 @@ pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
 }
 
 fn antigravity_dirs() -> Vec<PathBuf> {
-    let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) else {
-        return Vec::new();
+    let mut dirs = Vec::new();
+    let push_gemini = |out: &mut Vec<PathBuf>, root: &Path| {
+        for sub in ["antigravity", "antigravity-cli", "antigravity-ide"] {
+            let p = root.join(".gemini").join(sub);
+            if p.exists() {
+                out.push(p);
+            }
+        }
     };
-    vec![
-        home.join(".gemini").join("antigravity"),
-        home.join(".gemini").join("antigravity-cli"),
-    ]
+    if let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        push_gemini(&mut dirs, &home);
+    }
+    for w in crate::features::agent_activity::wsl::discover_wsl_homes() {
+        push_gemini(&mut dirs, &w.root);
+    }
+    dirs
 }
 
 fn fetch_agy_cli_windows() -> Vec<QuotaWindow> {

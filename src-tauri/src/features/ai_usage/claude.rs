@@ -8,7 +8,12 @@ use std::path::{Path, PathBuf};
 
 pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
     let base = claude_dir();
-    let detected = base.as_ref().map(|p| p.exists()).unwrap_or(false);
+    let wsl_dirs: Vec<PathBuf> = crate::features::agent_activity::wsl::discover_wsl_homes()
+        .iter()
+        .map(|h| h.root.join(".claude"))
+        .filter(|p| p.exists())
+        .collect();
+    let detected = base.as_ref().map(|p| p.exists()).unwrap_or(false) || !wsl_dirs.is_empty();
     let mut plan = base
         .as_deref()
         .and_then(read_plan_label)
@@ -42,13 +47,15 @@ pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
         quota_source,
         note,
     };
-    let Some(root) = base else {
-        return (meta, Vec::new());
-    };
     let cutoff_ms = now_ms - 31 * 86_400_000;
     let cutoff_secs = (cutoff_ms.max(0) / 1000) as u64;
     let mut files = Vec::new();
-    collect_jsonl(&root.join("projects"), cutoff_secs, &mut files);
+    if let Some(ref root) = base {
+        collect_jsonl(&root.join("projects"), cutoff_secs, &mut files);
+    }
+    for wd in &wsl_dirs {
+        collect_jsonl(&wd.join("projects"), cutoff_secs, &mut files);
+    }
     let mut dedup: HashMap<String, UsageEvent> = HashMap::new();
     let mut fallback_idx: u64 = 0;
     for path in files {

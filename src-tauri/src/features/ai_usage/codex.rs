@@ -8,7 +8,12 @@ use std::path::{Path, PathBuf};
 
 pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
     let base = codex_dir();
-    let detected = base.as_ref().map(|p| p.exists()).unwrap_or(false);
+    let wsl_dirs: Vec<PathBuf> = crate::features::agent_activity::wsl::discover_wsl_homes()
+        .iter()
+        .map(|h| h.root.join(".codex"))
+        .filter(|p| p.exists())
+        .collect();
+    let detected = base.as_ref().map(|p| p.exists()).unwrap_or(false) || !wsl_dirs.is_empty();
     let mut plan = base
         .as_deref()
         .and_then(read_codex_plan)
@@ -39,19 +44,26 @@ pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
         quota_source,
         note: None,
     };
-    let Some(root) = base else {
-        return (meta, Vec::new());
-    };
     let cutoff_ms = now_ms - 31 * 86_400_000;
     let cutoff_secs = (cutoff_ms.max(0) / 1000) as u64;
     let mut files = Vec::new();
-    collect_jsonl(&root.join("sessions"), cutoff_secs, &mut files);
+    if let Some(ref root) = base {
+        collect_jsonl(&root.join("sessions"), cutoff_secs, &mut files);
+    }
+    for wd in &wsl_dirs {
+        collect_jsonl(&wd.join("sessions"), cutoff_secs, &mut files);
+    }
     let mut events = Vec::new();
     for path in &files {
         parse_rollout_jsonl(path, cutoff_ms, &mut events);
     }
     if events.is_empty() {
-        read_state_sqlite(&root.join("state_5.sqlite"), cutoff_ms, &mut events);
+        if let Some(ref root) = base {
+            read_state_sqlite(&root.join("state_5.sqlite"), cutoff_ms, &mut events);
+        }
+        for wd in &wsl_dirs {
+            read_state_sqlite(&wd.join("state_5.sqlite"), cutoff_ms, &mut events);
+        }
     }
     (meta, events)
 }
