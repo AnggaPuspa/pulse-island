@@ -41,6 +41,9 @@
   "bundle": {
     "active": true,
     "targets": "nsis",
+    "resources": {
+      "target/release/pulse-island-hook.exe": "pulse-island-hook.exe"
+    },
     "windows": {
       "nsis": {
         "installerHooks": "nsis/hooks.nsh"

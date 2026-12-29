@@ -13,6 +13,8 @@ import "./app/panel-views.css";
 import "./app/panel-forms.css";
 import "./app/panel-clipboard-settings.css";
 import "./app/panel-monitor.css";
+import "./app/panel-planner.css";
+import "./app/panel-notices.css";
 
 applySemanticTokens();
 watchMotionPreference();

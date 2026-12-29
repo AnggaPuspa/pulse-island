@@ -14,13 +14,14 @@ export type PanelTab =
   | "clipboard"
   | "timer"
   | "shelf"
+  | "notices"
   | "monitor"
-  | "routines"
+  | "planner"
   | "settings";
 
 export type PillTrigger = "hover" | "click";
 
-export type CompactActivityKind = "service" | "agent" | "timer" | "media" | "monitor";
+export type CompactActivityKind = "service" | "agent" | "timer" | "notice" | "media" | "planner" | "monitor";
 
 export type CompactActivityStatus =
   | "running"

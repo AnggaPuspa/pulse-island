@@ -12,6 +12,8 @@ const DOCK_TABS: ReadonlyArray<{ id: PanelTab; label: string; icon: AppIconName 
   { id: "clipboard", label: "Clipboard", icon: "clipboard" },
   { id: "timer", label: "Timer", icon: "timer" },
   { id: "shelf", label: "Shelf", icon: "archive" },
+  { id: "notices", label: "Notifikasi", icon: "bell" },
+  { id: "planner", label: "Planner", icon: "calendar" },
   { id: "monitor", label: "Monitor", icon: "activity" },
   { id: "settings", label: "Pengaturan", icon: "settings" },
 ];

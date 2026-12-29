@@ -1,6 +1,7 @@
 mod app_error;
 mod app_state;
 mod background;
+mod boot;
 mod commands;
 mod commands_extra;
 mod features;
@@ -8,12 +9,11 @@ mod focus;
 mod shortcuts;
 
 use app_state::AppState;
-use features::agent_activity::hook_server::start_hook_server;
+use features::agent_activity::pending::PendingBroker;
 use features::agent_activity::session_store::SessionStore;
 use features::clipboard::store::ClipboardStore;
-use features::pill::placement::place_pill;
-use features::pill::window_style::apply_overlay_style;
-use features::settings::store::load_settings;
+use features::notices::NoticesController;
+use features::planner::PlannerController;
 use features::system_monitor::MonitorController;
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
@@ -23,17 +23,28 @@ pub use app_state::AppState as PulseState;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let sessions = Arc::new(SessionStore::new());
+    let broker = Arc::new(PendingBroker::new());
     let clipboard = Arc::new(ClipboardStore::new());
     let monitor = Arc::new(MonitorController::new());
+    let notices = Arc::new(NoticesController::new());
     let exit_monitor = monitor.clone();
-    let hooked = sessions.clone();
-    register_commands(base_builder(sessions, clipboard, monitor))
-        .setup(move |app| boot_app(app, hooked.clone()))
+    let exit_notices = notices.clone();
+    let exit_broker = broker.clone();
+    let boot_sessions = sessions.clone();
+    let boot_broker = broker.clone();
+
+    register_commands(base_builder(sessions, broker, clipboard, monitor, notices))
+        .setup(move |app| boot::boot_app(app, boot_sessions.clone(), boot_broker.clone()))
         .build(tauri::generate_context!())
         .expect("error while building PulseIsland")
-        .run(move |_, event| {
+        .run(move |app, event| {
             if matches!(event, tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }) {
                 exit_monitor.stop();
+                exit_notices.stop();
+                exit_broker.cancel_all();
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.planner.stop();
+                }
                 features::pill::win_drop_target::revoke_drop_targets();
                 features::taskbar::restore_taskbar();
             }
@@ -42,8 +53,10 @@ pub fn run() {
 
 fn base_builder(
     sessions: Arc<SessionStore>,
+    agent_broker: Arc<PendingBroker>,
     clipboard: Arc<ClipboardStore>,
     monitor: Arc<MonitorController>,
+    notices: Arc<NoticesController>,
 ) -> tauri::Builder<tauri::Wry> {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -51,8 +64,11 @@ fn base_builder(
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState {
             sessions,
+            agent_broker,
             clipboard,
             monitor,
+            planner: Arc::new(PlannerController::new()),
+            notices,
             overlay_phase: Mutex::new("idle".into()),
             services: Mutex::new(Vec::new()),
             pill_hwnd: Mutex::new(0),
@@ -94,83 +110,36 @@ fn register_commands(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<taur
         features::system_monitor::monitor_set_view,
         features::system_monitor::monitor_get_snapshot,
         features::system_monitor::monitor_set_gpu,
-        features::system_monitor::monitor_set_process_sort
+        features::system_monitor::monitor_set_process_sort,
+        features::planner::queries::planner_month,
+        features::planner::queries::planner_day,
+        features::planner::commands::planner_save_event,
+        features::planner::commands::planner_delete_event,
+        features::planner::commands::planner_save_todo,
+        features::planner::commands::planner_toggle_todo,
+        features::planner::commands::planner_move_todo,
+        features::planner::commands::planner_delete_todo,
+        features::planner::commands::planner_todo_to_event,
+        features::planner::commands::planner_save_note,
+        features::planner::commands::planner_collapsed,
+        features::planner::commands::planner_reminder_action,
+        features::notices::commands::notices_get_access,
+        features::notices::commands::notices_request_access,
+        features::notices::commands::notices_list,
+        features::notices::commands::notices_mark_read,
+        features::notices::commands::notices_remove,
+        features::notices::commands::notices_clear,
+        features::notices::commands::notices_copy_otp,
+        features::notices::commands::notices_set_app_rule,
+        features::notices::commands::notices_open_privacy_settings,
+        features::notices::commands::notices_add_to_planner,
+        features::agent_activity::commands::agents_list_sessions,
+        features::agent_activity::commands::agents_answer,
+        features::agent_activity::commands::agents_hand_back,
+        features::agent_activity::commands::agents_detect_tools,
+        features::agent_activity::commands::agents_install_hooks,
+        features::agent_activity::commands::agents_remove_hooks,
+        features::agent_activity::commands::agents_hook_status,
+        features::agent_activity::commands::agents_set_tool_mode
     ])
-}
-
-fn boot_app(app: &mut tauri::App, sessions: Arc<SessionStore>) -> Result<(), Box<dyn std::error::Error>> {
-    let settings = load_settings(app.handle());
-    start_hook_server(settings.hook_port, sessions, app.handle().clone());
-    features::media::worker::start_media_worker(app.handle().clone());
-    features::clipboard::image_store::prune_unreferenced_images(app.handle(), &[]);
-    prepare_pill(app, &settings);
-    schedule_drop_target_sync(app.handle().clone());
-    features::pill::display_power::start_display_power_watch();
-    if let Some(state) = app.try_state::<AppState>() {
-        state.monitor.set_gpu(settings.monitor.selected_gpu_luid.clone());
-        state.monitor.start(app.handle().clone());
-    }
-    features::taskbar::apply_for_settings(settings.transparent_taskbar);
-    shortcuts::register_shortcuts(app.handle(), &settings)?;
-    let _ = features::timer::uses_wall_clock();
-    background::start_background_jobs(app.handle().clone());
-    features::pill::fullscreen_watch::start_fullscreen_watch(app.handle().clone());
-    features::pill::overlay::start_pointer_watch(app.handle().clone());
-    watch_window(app.handle().clone());
-    Ok(())
-}
-
-fn prepare_pill(app: &tauri::App, settings: &features::settings::types::AppSettings) {
-    let Some(window) = app.get_webview_window("main") else {
-        return;
-    };
-    if let Ok(hwnd) = window.hwnd() {
-        apply_overlay_style(hwnd.0 as isize, true);
-        features::pill::activate::install_no_steal_subclass(hwnd.0 as isize);
-        features::clipboard::listen::start_clipboard_watch(hwnd.0 as isize);
-    }
-    place_pill(&window, settings, 108.0, 32.0);
-    store_pill_hwnd(app, &window);
-    if let Ok(hwnd) = window.hwnd() {
-        features::pill::virtual_desktop::start_and_pin(hwnd.0 as isize);
-    }
-    features::pill::pointer_state::sync_from_window(&window);
-    features::pill::memory::prefer_idle_memory(app.handle());
-}
-
-fn store_pill_hwnd(app: &tauri::App, window: &tauri::WebviewWindow) {
-    let Ok(hwnd) = window.hwnd() else {
-        return;
-    };
-    if let Some(state) = app.try_state::<AppState>() {
-        *state.pill_hwnd.lock().expect("hwnd") = hwnd.0 as isize;
-        crate::focus::set_pill_hwnd(hwnd.0 as isize);
-    }
-}
-
-fn schedule_drop_target_sync(handle: tauri::AppHandle) {
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(1500));
-        let hwnd = handle
-            .try_state::<AppState>()
-            .map(|state| *state.pill_hwnd.lock().expect("hwnd"))
-            .unwrap_or(0);
-        if hwnd != 0 {
-            features::pill::win_drop_target::ensure_drop_targets(&handle, hwnd);
-        }
-    });
-}
-
-fn watch_window(handle: tauri::AppHandle) {
-    let Some(window) = handle.get_webview_window("main") else {
-        return;
-    };
-    window.on_window_event(move |event| {
-        if matches!(
-            event,
-            tauri::WindowEvent::ScaleFactorChanged { .. } | tauri::WindowEvent::Moved(_)
-        ) {
-            crate::features::pill::rehome::rehome_if_needed(&handle);
-        }
-    });
 }

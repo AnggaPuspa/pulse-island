@@ -1,18 +1,20 @@
 import { useEffect } from "react";
 import { invokeCommand } from "../shared/tauri/invoke-command";
 import { dragShelfFile } from "./drag-shelf-file";
+import type { useAgentsAdmin } from "../features/agent-activity/hooks/use-agents";
 import { AgentTab } from "../features/agent-activity/view/pages/AgentTab";
 import { ClipboardTab } from "../features/clipboard/view/pages/ClipboardTab";
 import type { ClipboardItem } from "../features/clipboard/logic/clipboard-types";
 import { MusicTab } from "../features/media/view/pages/MusicTab";
+import type { useNotices } from "../features/notices/hooks/use-notices";
+import type { usePlanner } from "../features/planner/hooks/use-planner";
 import { QuickNoteForm } from "../features/quick-note/view/sections/QuickNoteForm";
-import { RoutinesTab } from "../features/routines/view/pages/RoutinesTab";
 import { HomeTab } from "../features/service-status/view/pages/HomeTab";
 import { SettingsTab } from "../features/settings/view/pages/SettingsTab";
 import { ShelfTab } from "../features/shelf/view/pages/ShelfTab";
-import { MonitorTab } from "../features/system-monitor/components/MonitorTab";
 import { TimerTab } from "../features/timer/view/pages/TimerTab";
 import type { PanelTab } from "../features/pill/logic/pill-types";
+import { MonitorPanel, NoticesPanel, PlannerPanel } from "./panel-feature-views";
 import type { MonitorControl } from "./pill-shell-types";
 import type { usePulseIslandModel } from "./use-pulse-island-model";
 
@@ -22,6 +24,9 @@ interface PanelBodyProps {
   tab: PanelTab;
   model: Model;
   monitor: MonitorControl;
+  planner: ReturnType<typeof usePlanner>;
+  notices: ReturnType<typeof useNotices>;
+  agentsAdmin: ReturnType<typeof useAgentsAdmin>;
   noteBank: string;
   noteDraft: string;
   noteSent: boolean;
@@ -40,14 +45,24 @@ interface PanelBodyProps {
 
 export function PanelBody(props: PanelBodyProps) {
   if (props.tab === "home") return <HomePanel model={props.model} />;
-  if (props.tab === "ai") return <AgentTab sessions={props.model.sessions} nowMs={Date.now()} />;
+  if (props.tab === "ai") {
+    return (
+      <AgentTab
+        sessions={props.model.sessions}
+        nowMs={Date.now()}
+        onAnswer={(id, key, answers) => void props.agentsAdmin.answerRequest(id, key, answers)}
+        onHandBack={(id) => void props.agentsAdmin.handBackRequest(id)}
+      />
+    );
+  }
   if (props.tab === "music") return <MusicPanel model={props.model} />;
   if (props.tab === "notes") return <NotesPanel {...props} />;
   if (props.tab === "clipboard") return <ClipboardPanel {...props} />;
   if (props.tab === "timer") return <TimerTab timer={props.model.timer} onChange={props.model.setTimer} />;
   if (props.tab === "shelf") return <ShelfPanel model={props.model} dragging={props.shelfDragging} />;
+  if (props.tab === "notices") return <NoticesPanel notices={props.notices} />;
+  if (props.tab === "planner") return <PlannerPanel model={props.model} planner={props.planner} />;
   if (props.tab === "monitor") return <MonitorPanel model={props.model} monitor={props.monitor} />;
-  if (props.tab === "routines") return <RoutinesPanel model={props.model} />;
   return <SettingsPanel {...props} />;
 }
 
@@ -130,40 +145,6 @@ function ShelfPanel({ model, dragging }: { model: Model; dragging: boolean }) {
   );
 }
 
-function RoutinesPanel({ model }: { model: Model }) {
-  useEffect(() => {
-    void model.refreshNative();
-  }, [model.refreshNative]);
-  return (
-    <RoutinesTab
-      items={model.routines}
-      offline={model.routinesOffline}
-      onComplete={(item) => void refreshAfter(model, invokeCommand("routine_complete", { item }))}
-      onSnooze={(item) => void refreshAfter(model, invokeCommand("routine_snooze", { item }))}
-    />
-  );
-}
-
-function MonitorPanel({ model, monitor }: { model: Model; monitor: MonitorControl }) {
-  return (
-    <MonitorTab
-      snapshot={monitor.snapshot}
-      panelMetrics={model.settings.monitor.panel}
-      processSort={monitor.processSort}
-      processesOpen={monitor.processesOpen}
-      onToggleProcesses={monitor.onToggleProcesses}
-      onChangeSort={monitor.onChangeSort}
-      onSelectGpu={(luid) => {
-        model.setSettings({
-          ...model.settings,
-          monitor: { ...model.settings.monitor, selectedGpuLuid: luid },
-        });
-        monitor.onSelectGpu(luid);
-      }}
-    />
-  );
-}
-
 function SettingsPanel(props: PanelBodyProps) {
   const gpuAdapters = props.monitor.snapshot.gpu.state === "ok"
     ? props.monitor.snapshot.gpu.value.adapters
@@ -172,6 +153,8 @@ function SettingsPanel(props: PanelBodyProps) {
     <SettingsTab
       settings={props.model.settings}
       gpuAdapters={gpuAdapters}
+      notices={props.notices}
+      agentsAdmin={props.agentsAdmin}
       tokenDraft={props.tokenDraft}
       reminderTokenDraft={props.reminderTokenDraft}
       saved={props.settingsSaved}

@@ -5,8 +5,10 @@ const PRIORITY: Record<CompactActivityKind, number> = {
   service: 1,
   agent: 2,
   timer: 3,
-  media: 4,
-  monitor: 5,
+  notice: 4,
+  media: 5,
+  planner: 6,
+  monitor: 7,
 };
 
 export function pickCompactActivities(

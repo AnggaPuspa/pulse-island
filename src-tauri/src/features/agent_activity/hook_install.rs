@@ -1,0 +1,190 @@
+use super::hook_merge::{inspect_hook_status, merge_claude_settings, merge_codex_hooks, remove_our_hooks};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectedTool {
+    pub tool: String,
+    pub label: String,
+    pub config_path: String,
+    pub detected: bool,
+    pub hook_status: String, // "not-installed" | "installed" | "needs-update" | "needs-trust" | "invalid-json"
+    pub mode: String,        // "answer" | "notify"
+    pub note: String,
+}
+
+pub fn resolve_hook_exe() -> PathBuf {
+    if let Ok(exe) = env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let sibling = dir.join("pulse-island-hook.exe");
+            if sibling.exists() {
+                return sibling;
+            }
+            let res = dir.join("resources").join("pulse-island-hook.exe");
+            if res.exists() {
+                return res;
+            }
+            return sibling;
+        }
+    }
+    PathBuf::from("pulse-island-hook.exe")
+}
+
+fn user_home() -> PathBuf {
+    env::var_os("USERPROFILE")
+        .or_else(|| env::var_os("HOME"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn tool_config_path(tool: &str) -> Option<(PathBuf, PathBuf)> {
+    let home = user_home();
+    match tool {
+        "claude-code" => {
+            let dir = env::var_os("CLAUDE_CONFIG_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| home.join(".claude"));
+            Some((dir.clone(), dir.join("settings.json")))
+        }
+        "codex" => {
+            let dir = env::var_os("CODEX_HOME")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| home.join(".codex"));
+            Some((dir.clone(), dir.join("hooks.json")))
+        }
+        "cursor" => {
+            let dir = home.join(".cursor");
+            Some((dir.clone(), dir.join("hooks.json")))
+        }
+        "kiro" => {
+            let dir = home.join(".kiro");
+            Some((dir.clone(), dir.join("hooks.json")))
+        }
+        _ => None,
+    }
+}
+
+pub fn detect_tools(modes: &crate::features::settings::types::AgentsSettings) -> Vec<DetectedTool> {
+    let exe = resolve_hook_exe().to_string_lossy().to_string();
+    let specs = [
+        ("claude-code", "Claude Code", "Prompt bawaan tetap tampil; jawaban pertama yang berlaku."),
+        ("codex", "Codex", "Setelah memasang, jalankan /hooks di Codex untuk mempercayai hook."),
+        ("cursor", "Cursor", "Mode notifikasi status sesi."),
+        ("kiro", "Kiro", "Mode notifikasi status sesi."),
+    ];
+    specs
+        .into_iter()
+        .filter_map(|(tool, label, note)| {
+            let (dir, cfg) = tool_config_path(tool)?;
+            let detected = dir.exists();
+            let status = inspect_file_status(tool, &cfg, &exe);
+            Some(DetectedTool {
+                tool: tool.into(),
+                label: label.into(),
+                config_path: cfg.to_string_lossy().to_string(),
+                detected,
+                hook_status: status.into(),
+                mode: modes.mode_for(tool),
+                note: note.into(),
+            })
+        })
+        .collect()
+}
+
+pub fn inspect_file_status(tool: &str, path: &Path, exe: &str) -> &'static str {
+    let Ok(raw) = fs::read_to_string(path) else {
+        return "not-installed";
+    };
+    if raw.trim().is_empty() {
+        return "not-installed";
+    }
+    let Ok(val) = serde_json::from_str::<Value>(&raw) else {
+        return "invalid-json";
+    };
+    let status = inspect_hook_status(&val, exe);
+    if status == "installed" && tool == "codex" {
+        return "needs-trust";
+    }
+    status
+}
+
+pub fn install_hook(tool: &str) -> Result<String, String> {
+    let (dir, path) = tool_config_path(tool).ok_or_else(|| format!("Tool tidak dikenali: {tool}"))?;
+    let exe = resolve_hook_exe();
+    if !exe.exists() {
+        return Err(format!("Helper tidak ditemukan: {}", exe.display()));
+    }
+    let exe_str = exe.to_string_lossy().to_string();
+    fs::create_dir_all(&dir).map_err(|e| format!("Gagal membuat folder {}: {e}", dir.display()))?;
+    let existing = read_json_strict(&path)?;
+    backup_once(&path)?;
+    let updated = match tool {
+        "claude-code" => merge_claude_settings(&existing, &exe_str),
+        "codex" => merge_codex_hooks(&existing, &exe_str),
+        "cursor" | "kiro" => merge_simple_status_hook(&existing, tool, &exe_str),
+        _ => return Err(format!("Tool tidak didukung: {tool}")),
+    };
+    write_json_atomic(&path, &updated)?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+pub fn remove_hook(tool: &str) -> Result<String, String> {
+    let (_, path) = tool_config_path(tool).ok_or_else(|| format!("Tool tidak dikenali: {tool}"))?;
+    if !path.exists() {
+        return Ok(path.to_string_lossy().to_string());
+    }
+    let exe_str = resolve_hook_exe().to_string_lossy().to_string();
+    let existing = read_json_strict(&path)?;
+    let updated = remove_our_hooks(&existing, &exe_str);
+    write_json_atomic(&path, &updated)?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+fn merge_simple_status_hook(existing: &Value, tool: &str, exe: &str) -> Value {
+    let mut root = existing.as_object().cloned().unwrap_or_default();
+    let mut hooks = root.get("hooks").and_then(Value::as_object).cloned().unwrap_or_default();
+    let cmd = json!({ "type": "command", "command": format!("\"{exe}\" {tool}") });
+    for ev in ["beforeSubmitPrompt", "stop", "Stop", "SessionStart", "SessionEnd"] {
+        let mut arr = hooks.get(ev).and_then(Value::as_array).cloned().unwrap_or_default();
+        arr.retain(|it| !it.to_string().to_lowercase().contains("pulse-island-hook.exe"));
+        arr.push(json!({ "hooks": [cmd] }));
+        hooks.insert(ev.into(), Value::Array(arr));
+    }
+    root.insert("hooks".into(), Value::Object(hooks));
+    Value::Object(root)
+}
+
+fn read_json_strict(path: &Path) -> Result<Value, String> {
+    if !path.exists() {
+        return Ok(json!({}));
+    }
+    let raw = fs::read_to_string(path).map_err(|e| format!("Gagal membaca {}: {e}", path.display()))?;
+    if raw.trim().is_empty() {
+        return Ok(json!({}));
+    }
+    serde_json::from_str::<Value>(&raw)
+        .map_err(|e| format!("File {} bukan JSON valid (tidak diubah): {e}", path.display()))
+}
+
+fn backup_once(path: &Path) -> Result<(), String> {
+    if !path.exists() {
+        return Ok(());
+    }
+    let backup = PathBuf::from(format!("{}.pulseisland-backup", path.display()));
+    if !backup.exists() {
+        fs::copy(path, &backup).map_err(|e| format!("Gagal membuat cadangan: {e}"))?;
+    }
+    Ok(())
+}
+
+fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    let tmp = PathBuf::from(format!("{}.pulseisland-tmp", path.display()));
+    fs::write(&tmp, text).map_err(|e| format!("Gagal menulis file sementara: {e}"))?;
+    fs::rename(&tmp, path).map_err(|e| format!("Gagal mengganti file konfigurasi: {e}"))?;
+    Ok(())
+}

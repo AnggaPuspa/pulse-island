@@ -1,7 +1,9 @@
 import type { AgentEvent, AgentName, AgentStatus } from "./agent-types";
 
 const AGENT_NAMES: readonly AgentName[] = ["kiro", "claude-code", "cursor", "codex"];
-const STATUSES: readonly AgentStatus[] = ["running", "done", "error", "inactive"];
+const STATUSES: readonly AgentStatus[] = [
+  "idle", "running", "working", "approval", "question", "done", "error", "interrupted", "inactive",
+];
 const BLOCKED_KEYS = ["prompt", "response", "transcript", "message", "content", "text"];
 
 export function readAgentEvent(raw: unknown, nowMs: number): AgentEvent {

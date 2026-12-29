@@ -17,6 +17,8 @@ import {
   PANEL_MONITOR_HEIGHT_PX,
   PANEL_MUSIC_HEIGHT_PX,
   PANEL_NOTES_HEIGHT_PX,
+  PANEL_NOTICES_HEIGHT_PX,
+  PANEL_PLANNER_HEIGHT_PX,
   PANEL_SETTINGS_HEIGHT_PX,
   PANEL_SHELF_HEIGHT_PX,
   PANEL_TIMER_HEIGHT_PX,
@@ -91,7 +93,8 @@ export function panelHeightForTab(tab: PanelTab, hasRoutines = false): number {
   if (tab === "timer") return PANEL_TIMER_HEIGHT_PX;
   if (tab === "clipboard") return PANEL_CLIPBOARD_HEIGHT_PX;
   if (tab === "shelf") return PANEL_SHELF_HEIGHT_PX;
+  if (tab === "notices") return PANEL_NOTICES_HEIGHT_PX;
   if (tab === "monitor") return PANEL_MONITOR_HEIGHT_PX;
-  if (tab === "routines") return PANEL_HOME_ROUTINES_HEIGHT_PX;
+  if (tab === "planner") return PANEL_PLANNER_HEIGHT_PX;
   return PANEL_SETTINGS_HEIGHT_PX;
 }

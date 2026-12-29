@@ -1,7 +1,9 @@
 pub mod agent_activity;
 pub mod clipboard;
 pub mod media;
+pub mod notices;
 pub mod pill;
+pub mod planner;
 pub mod quick_note;
 pub mod routines;
 pub mod service_status;

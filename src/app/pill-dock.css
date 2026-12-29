@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: space-around;
   height: var(--pi-dock-height);
-  padding: 0 var(--pi-space-8);
+  padding: 0 var(--pi-space-6);
   border-top: var(--pi-hairline) solid var(--pi-stroke-subtle);
   flex-shrink: 0;
 }
@@ -46,6 +46,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 1;
+  min-width: 0;
 }
 
 .pi-dock-btn {
@@ -53,7 +55,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--pi-hit-dock);
+  width: 100%;
+  max-width: var(--pi-hit-dock);
   height: var(--pi-hit-dock);
   padding: 0;
   border: 0;

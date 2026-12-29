@@ -1,5 +1,8 @@
+import type { useAgentsAdmin } from "../features/agent-activity/hooks/use-agents";
 import type { ClipboardItem } from "../features/clipboard/logic/clipboard-types";
+import type { useNotices } from "../features/notices/hooks/use-notices";
 import type { usePillViewModel } from "../features/pill/view_model/use-pill-view-model";
+import type { usePlanner } from "../features/planner/hooks/use-planner";
 import type { MonitorSnapshot, ProcessSort } from "../features/system-monitor/types";
 import type { usePulseIslandModel } from "./use-pulse-island-model";
 
@@ -22,6 +25,9 @@ export interface PillShellProps {
   pill: ReturnType<typeof usePillViewModel>;
   notes: NoteActions;
   monitor: MonitorControl;
+  planner: ReturnType<typeof usePlanner>;
+  notices: ReturnType<typeof useNotices>;
+  agentsAdmin: ReturnType<typeof useAgentsAdmin>;
   noteBank: string;
   noteDraft: string;
   noteSent: boolean;

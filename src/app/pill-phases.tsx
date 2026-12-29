@@ -1,8 +1,10 @@
 import { useEffect } from "react";
+import { NoticePillToast } from "../features/notices/components/NoticePillToast";
 import { PillCompact } from "../features/pill/view/sections/PillCompact";
 import { PillIdle } from "../features/pill/view/sections/PillIdle";
 import { PillPeek } from "../features/pill/view/sections/PillPeek";
 import { PillPanel } from "../features/pill/view/pages/PillPanel";
+import { PlannerReminderBar } from "../features/planner/components/PlannerReminderBar";
 import { QuickNoteForm } from "../features/quick-note/view/sections/QuickNoteForm";
 import { runningSessions } from "../features/agent-activity/logic/agent-session-store";
 import { anyServiceDown } from "../features/service-status/logic/service-status";
@@ -89,10 +91,33 @@ function PanelPhase(props: PillShellProps) {
   return (
     <div onClick={(event) => event.stopPropagation()} style={{ height: "100%" }}>
       <PillPanel tab={props.pill.snapshot.tab} onSelectTab={props.pill.onSelectTab} enabled={panelTabs(props)}>
+        {props.planner.reminder ? (
+          <PlannerReminderBar
+            reminder={props.planner.reminder}
+            onAction={(action) => {
+              void props.planner.handleReminder(action);
+              if (action === "view") props.pill.onSelectTab("planner");
+            }}
+          />
+        ) : null}
+        {props.notices.toast ? (
+          <NoticePillToast
+            item={props.notices.toast}
+            showAppIcon={props.model.settings.notices.showAppIcon}
+            onClick={() => {
+              props.notices.dismissToast();
+              props.pill.onSelectTab("notices");
+            }}
+            onDismiss={props.notices.dismissToast}
+          />
+        ) : null}
         <PanelBody
           tab={props.pill.snapshot.tab}
           model={props.model}
           monitor={props.monitor}
+          planner={props.planner}
+          notices={props.notices}
+          agentsAdmin={props.agentsAdmin}
           noteBank={props.noteBank}
           noteDraft={props.noteDraft}
           noteSent={props.noteSent}
@@ -123,6 +148,8 @@ function panelTabs({ model }: PillShellProps) {
     clipboard: model.settings.modules.clipboard,
     timer: model.settings.modules.timer,
     shelf: model.settings.modules.shelf,
+    notices: model.settings.modules.notices,
+    planner: model.settings.modules.planner,
     monitor: model.settings.modules.monitor,
   };
 }

@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
+import { useAgentsAdmin } from "../features/agent-activity/hooks/use-agents";
 import type { ClipboardItem } from "../features/clipboard/logic/clipboard-types";
+import { useNotices } from "../features/notices/hooks/use-notices";
 import { createIdleShelfDrag, type ShelfDragSession } from "../features/pill/logic/shelf-drag-state";
 import { usePillViewModel } from "../features/pill/view_model/use-pill-view-model";
+import { usePlanner } from "../features/planner/hooks/use-planner";
+import { formatCollapsedPlannerLabel } from "../features/planner/viewModel";
 import { useSystemMonitor } from "../features/system-monitor/hooks/use-system-monitor";
 import type { MonitorView } from "../features/system-monitor/types";
 import { formatCompactMonitor } from "../features/system-monitor/viewModel";
@@ -44,24 +48,43 @@ export function PulseIslandApp() {
         ? "collapsed"
         : "none";
   const sysMonitor = useSystemMonitor(model.settings, monitorView, processesOpen);
+  const planner = usePlanner(model.settings.modules.planner);
+  const notices = useNotices(model.settings.modules.notices, model.settings.notices.toastDurationSec);
+  const agentsAdmin = useAgentsAdmin(model.settings.modules.agents);
   const compactMonitor = formatCompactMonitor(sysMonitor.snapshot, model.settings);
-  const mergedActivities = compactMonitor
-    ? [
-        ...pill.activities,
-        {
-          kind: "monitor" as const,
-          leftLabel: "",
-          rightLabel: compactMonitor.label,
-          status:
-            compactMonitor.status === "error"
-              ? ("error" as const)
-              : compactMonitor.status === "warning"
-                ? ("warning" as const)
-                : ("running" as const),
-        },
-      ]
-    : pill.activities;
-  const pillWithMonitor = { ...pill, activities: mergedActivities.slice(0, 2) };
+  const noticeActivity = model.settings.modules.notices && notices.snapshot.unreadCount > 0
+    ? [{
+        kind: "notice" as const,
+        leftLabel: "",
+        rightLabel: `${notices.snapshot.unreadCount}`,
+        status: "running" as const,
+      }]
+    : [];
+  const plannerActivity = planner.collapsed && model.settings.planner.showInCollapsed
+    ? [{
+        kind: "planner" as const,
+        leftLabel: "",
+        rightLabel: formatCollapsedPlannerLabel(planner.collapsed),
+        status: "running" as const,
+      }]
+    : [];
+  const monitorActivity = compactMonitor
+    ? [{
+        kind: "monitor" as const,
+        leftLabel: "",
+        rightLabel: compactMonitor.label,
+        status:
+          compactMonitor.status === "error"
+            ? ("error" as const)
+            : compactMonitor.status === "warning"
+              ? ("warning" as const)
+              : ("running" as const),
+      }]
+    : [];
+  const pillWithMonitor = {
+    ...pill,
+    activities: [...pill.activities, ...noticeActivity, ...plannerActivity, ...monitorActivity].slice(0, 2),
+  };
   usePillEffects(
     model, pill, dragSession, externalDrag, shelfDragging,
     setShelfDragging, setExternalDrag, setAnnouncement,
@@ -95,6 +118,9 @@ export function PulseIslandApp() {
           onChangeSort: sysMonitor.changeProcessSort,
           onSelectGpu: sysMonitor.selectGpu,
         }}
+        planner={planner}
+        notices={notices}
+        agentsAdmin={agentsAdmin}
         noteBank={noteBank}
         noteDraft={noteDraft}
         noteSent={noteSent}

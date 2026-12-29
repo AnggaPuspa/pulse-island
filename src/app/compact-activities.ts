@@ -33,6 +33,16 @@ function pushService(items: CompactActivity[], input: ActivityInput): void {
 
 function pushAgent(items: CompactActivity[], input: ActivityInput): void {
   if (!input.modules.agents) return;
+  const approval = input.sessions.find((s) => s.status === "approval");
+  if (approval) {
+    items.push({ kind: "agent", leftLabel: approval.agent, rightLabel: "Perlu izin", status: "warning" });
+    return;
+  }
+  const question = input.sessions.find((s) => s.status === "question");
+  if (question) {
+    items.push({ kind: "agent", leftLabel: question.agent, rightLabel: "? Jawab", status: "running" });
+    return;
+  }
   const running = runningSessions(input.sessions)[0];
   if (running) {
     items.push({ kind: "agent", leftLabel: running.agent, rightLabel: "Berjalan", status: "running" });

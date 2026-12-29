@@ -24,7 +24,7 @@ export function expireStaleSessions(
   nowMs: number,
 ): AgentSession[] {
   return sessions.map((session) => {
-    if (session.status !== "running") {
+    if (session.status !== "running" && session.status !== "working") {
       return session;
     }
     if (nowMs - session.updatedAtMs < AGENT_STALE_MS) {
@@ -50,5 +50,5 @@ export function visibleErrorBadge(sessions: readonly AgentSession[]): AgentSessi
 }
 
 export function runningSessions(sessions: readonly AgentSession[]): AgentSession[] {
-  return sessions.filter((session) => session.status === "running");
+  return sessions.filter((session) => session.status === "running" || session.status === "working");
 }

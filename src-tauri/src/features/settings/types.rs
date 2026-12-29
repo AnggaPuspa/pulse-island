@@ -1,11 +1,8 @@
+pub use super::feature_types::{AgentsSettings, MonitorSettings, NoticesSettings, PlannerSettings};
 use serde::{Deserialize, Serialize};
 
 fn default_true() -> bool {
     true
-}
-
-fn default_collapsed_interval_ms() -> u32 {
-    2500
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,86 +18,18 @@ pub struct ModuleToggles {
     pub routines: bool,
     #[serde(default = "default_true")]
     pub monitor: bool,
+    #[serde(default = "default_true")]
+    pub planner: bool,
+    #[serde(default = "default_true")]
+    pub notices: bool,
 }
 
 impl Default for ModuleToggles {
     fn default() -> Self {
         Self {
-            media: true,
-            agents: true,
-            notes: true,
-            status: true,
-            clipboard: true,
-            timer: true,
-            shelf: true,
-            routines: true,
-            monitor: true,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase", default)]
-pub struct MonitorPanelMetrics {
-    pub cpu: bool,
-    pub memory: bool,
-    pub gpu: bool,
-    pub network: bool,
-    pub disks: bool,
-    pub battery: bool,
-    pub processes: bool,
-    pub temps: bool,
-}
-
-impl Default for MonitorPanelMetrics {
-    fn default() -> Self {
-        Self {
-            cpu: true,
-            memory: true,
-            gpu: true,
-            network: true,
-            disks: true,
-            battery: true,
-            processes: true,
-            temps: false,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct MonitorCollapsedMetrics {
-    pub cpu: bool,
-    pub memory: bool,
-    pub gpu: bool,
-    pub down: bool,
-    pub up: bool,
-    pub battery: bool,
-}
-
-impl MonitorCollapsedMetrics {
-    pub fn any(&self) -> bool {
-        self.cpu || self.memory || self.gpu || self.down || self.up || self.battery
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase", default)]
-pub struct MonitorSettings {
-    pub panel: MonitorPanelMetrics,
-    pub collapsed: MonitorCollapsedMetrics,
-    pub selected_gpu_luid: String,
-    #[serde(default = "default_collapsed_interval_ms")]
-    pub collapsed_interval_ms: u32,
-}
-
-impl Default for MonitorSettings {
-    fn default() -> Self {
-        Self {
-            panel: MonitorPanelMetrics::default(),
-            collapsed: MonitorCollapsedMetrics::default(),
-            selected_gpu_luid: String::new(),
-            collapsed_interval_ms: default_collapsed_interval_ms(),
+            media: true, agents: true, notes: true, status: true,
+            clipboard: true, timer: true, shelf: true, routines: true,
+            monitor: true, planner: true, notices: true,
         }
     }
 }
@@ -128,6 +57,12 @@ pub struct AppSettings {
     pub modules: ModuleToggles,
     #[serde(default)]
     pub monitor: MonitorSettings,
+    #[serde(default)]
+    pub planner: PlannerSettings,
+    #[serde(default)]
+    pub notices: NoticesSettings,
+    #[serde(default)]
+    pub agents: AgentsSettings,
 }
 
 impl Default for AppSettings {
@@ -151,6 +86,9 @@ impl Default for AppSettings {
             transparent_taskbar: true,
             modules: ModuleToggles::default(),
             monitor: MonitorSettings::default(),
+            planner: PlannerSettings::default(),
+            notices: NoticesSettings::default(),
+            agents: AgentsSettings::default(),
         }
     }
 }

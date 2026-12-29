@@ -1,5 +1,9 @@
 export type PillAnchor = "center" | "top-right";
 export type PanelTrigger = "hover" | "click";
+export type WeekStart = "monday" | "sunday";
+export type CompletedTodoMode = "keep" | "bottom" | "hide";
+export type NoticeAppRule = "allow" | "silent" | "ignore";
+export type AgentToolMode = "answer" | "notify";
 
 export interface ModuleToggles {
   media: boolean;
@@ -11,6 +15,8 @@ export interface ModuleToggles {
   shelf: boolean;
   routines: boolean;
   monitor: boolean;
+  planner: boolean;
+  notices: boolean;
 }
 
 export interface MonitorPanelMetrics {
@@ -40,6 +46,27 @@ export interface MonitorSettings {
   collapsedIntervalMs: number;
 }
 
+export interface PlannerSettings {
+  weekStartsOn: WeekStart;
+  completedTodoMode: CompletedTodoMode;
+  carryOverTodos: boolean;
+  defaultSnoozeMinutes: number;
+  showInCollapsed: boolean;
+}
+
+export interface NoticesSettings {
+  toastDurationSec: number;
+  showAppIcon: boolean;
+  paused: boolean;
+  saveHistory: boolean;
+  historyLimit: number;
+  appRules: Record<string, NoticeAppRule>;
+}
+
+export interface AgentsSettings {
+  toolModes: Record<string, AgentToolMode>;
+}
+
 export interface AppSettings {
   anchor: PillAnchor;
   topOffsetPx: number;
@@ -59,30 +86,54 @@ export interface AppSettings {
   transparentTaskbar: boolean;
   modules: ModuleToggles;
   monitor: MonitorSettings;
+  planner: PlannerSettings;
+  notices: NoticesSettings;
+  agents: AgentsSettings;
+}
+
+export function defaultNoticesSettings(): NoticesSettings {
+  return {
+    toastDurationSec: 3,
+    showAppIcon: true,
+    paused: false,
+    saveHistory: true,
+    historyLimit: 200,
+    appRules: {},
+  };
+}
+
+export function defaultAgentsSettings(): AgentsSettings {
+  return {
+    toolModes: {
+      "claude-code": "answer",
+      codex: "notify",
+      cursor: "notify",
+      kiro: "notify",
+    },
+  };
 }
 
 export function defaultMonitorSettings(): MonitorSettings {
   return {
     panel: {
-      cpu: true,
-      memory: true,
-      gpu: true,
-      network: true,
-      disks: true,
-      battery: true,
-      processes: true,
-      temps: false,
+      cpu: true, memory: true, gpu: true, network: true,
+      disks: true, battery: true, processes: true, temps: false,
     },
     collapsed: {
-      cpu: false,
-      memory: false,
-      gpu: false,
-      down: false,
-      up: false,
-      battery: false,
+      cpu: false, memory: false, gpu: false, down: false, up: false, battery: false,
     },
     selectedGpuLuid: "",
     collapsedIntervalMs: 2500,
+  };
+}
+
+export function defaultPlannerSettings(): PlannerSettings {
+  return {
+    weekStartsOn: "monday",
+    completedTodoMode: "bottom",
+    carryOverTodos: true,
+    defaultSnoozeMinutes: 10,
+    showInCollapsed: true,
   };
 }
 
@@ -105,16 +156,13 @@ export function defaultSettings(): AppSettings {
     doNotDisturb: false,
     transparentTaskbar: true,
     modules: {
-      media: true,
-      agents: true,
-      notes: true,
-      status: true,
-      clipboard: true,
-      timer: true,
-      shelf: true,
-      routines: true,
-      monitor: true,
+      media: true, agents: true, notes: true, status: true,
+      clipboard: true, timer: true, shelf: true, routines: true,
+      monitor: true, planner: true, notices: true,
     },
     monitor: defaultMonitorSettings(),
+    planner: defaultPlannerSettings(),
+    notices: defaultNoticesSettings(),
+    agents: defaultAgentsSettings(),
   };
 }

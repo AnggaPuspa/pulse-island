@@ -5,7 +5,7 @@
 <h1 align="center">PulseIsland</h1>
 
 <p align="center">
-  A lightweight Dynamic Island overlay for Windows 10/11 featuring system monitoring, media controls, AI agent tracking, quick notes, clipboard history, focus timer, and a drag-and-drop file shelf.
+  A lightweight Dynamic Island overlay for Windows 10/11 featuring system monitoring, Windows notifications, AI agent approvals, a local planner, media controls, quick notes, clipboard history, focus timer, and a drag-and-drop file shelf.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
   <img alt="Platforms" src="https://img.shields.io/badge/Platforms-Windows%2010%20%7C%2011-555555">
 </p>
 
-PulseIsland sits unobtrusively at the top of your primary display without stealing focus or appearing in Alt+Tab or the taskbar. It keeps everything local-first, stores API tokens in Windows Credential Manager, and ships with a solid dark monochrome interface (`#000000` / `#141414` / `#B19CF6`) in Indonesian.
+PulseIsland sits unobtrusively at the top of your primary display without stealing focus or appearing in Alt+Tab or the taskbar. It keeps everything local-first, stores API tokens in Windows Credential Manager, encrypts notification history with DPAPI, and ships with a solid dark monochrome interface (`#000000` / `#141414` / `#B19CF6`) in Indonesian.
 
 ## Features
 
@@ -38,24 +38,35 @@ PulseIsland sits unobtrusively at the top of your primary display without steali
 - Collapsible heaviest-apps list sorted by CPU, RAM, or GPU, merging helper PIDs per application; only sampled when the drawer is open.
 - Sleeps completely on a `Condvar` when the Monitor tab is closed and collapsed readings are off, releasing PDH queries and buffers immediately.
 
-**Media & focus timer**
+**Windows notifications**
+- Reads Windows toast notifications via `UserNotificationListener` with real-time push callbacks (`EvtSubscribe` on `Microsoft-Windows-PushNotification-Platform/Operational`, scoped to the current user SID) and zero background polling.
+- Automatically falls back to refresh-on-open if live event push is unavailable.
+- Conservative verification-code (OTP) detection with one-click copy while rejecting prices, order numbers, dates, times, and URLs.
+- Per-app rules (`allow`, `silent`, `ignore`), pause mode, fullscreen/DND suppression, DPAPI-encrypted local history (`notices.bin`), and one-click "Add to Planner" (event or to-do).
+
+**AI agent activity & approvals**
+- Console-less Windows helper (`pulse-island-hook.exe`, bundled beside the app) communicating over a user-scoped Windows Named Pipe (`\\.\pipe\pulseisland-agent-<user>`) with a legacy loopback HTTP fallback (`127.0.0.1:17321`).
+- Exits cleanly with empty output within 300 ms if PulseIsland is not running, so agents are never blocked.
+- Auto-detects `%USERPROFILE%` agent folders (`CLAUDE_CONFIG_DIR` / `.claude`, `CODEX_HOME` / `.codex`, `.cursor`, `.kiro`). Configuration files are only modified after you explicitly toggle a tool on in Settings, with an automatic `.pulseisland-backup` created before the first edit and atomic writes that preserve all existing hooks and settings.
+- Tracks session status (`idle`, `working`, `approval`, `question`, `done`, `error`, `interrupted`, `inactive`), supports in-island approvals and Claude Code `AskUserQuestion` replies, watches Claude transcript tails to auto-clear resolved prompts, and never returns `updatedPermissions`/`updatedInput` for Codex.
+- Never stores prompt, response, or transcript text. See [docs/hooks.md](docs/hooks.md) for details.
+
+**Planner (with merged routines)**
+- Local SQLite database (`planner.db`) with 6-week month grid, daily notes, to-dos (with carry-over and completed display modes), and recurring events via RRULE (`daily`, `weekdays`, `weekly`, `monthly`, `yearly`).
+- Handles exception scopes (`only this`, `this and future`, `all`) and merges external routine items when configured.
+- Sleep-resilient reminder scheduler using Windows waitable timers (`CreateWaitableTimerExW` + absolute UTC `FILETIME`) with `WM_POWERBROADCAST` and `WM_TIMECHANGE` wakeups.
+- Compact pill strip automatically surfaces the currently running event, next event today, or open to-do count.
+
+**Media, quick note, clipboard, shelf & focus timer**
 - Windows SMTC integration for now-playing metadata, cached album artwork, and play/pause/next/previous controls.
 - Pomodoro/focus timer driven by wall-clock timestamps with optional completion sound and break/continue actions in the compact pill.
-
-**AI agent activity**
-- Local hook receiver (`127.0.0.1:17321`) with a console-less Windows helper (`pulse-island-hook.exe`).
-- Tracks Claude Code, Codex, Cursor, and Kiro session states (`running`, `done`, `error`, `inactive`) without sending prompt, response, or transcript content.
-- See [docs/hooks.md](docs/hooks.md) for setup details.
-
-**Quick note, clipboard, shelf & routines**
 - Second Brain quick note composer (`Ctrl+Shift+Space`) with an offline retry queue.
 - Clipboard history listener with password-manager privacy filtering and local image storage.
 - Drag-and-drop file shelf with native Win32 COM `IDropTarget` registration across WebView2 child HWNDs (`Chrome_WidgetWin_1` / `Chrome_RenderWidgetHostHWND`) and drag-out support.
-- Routines and to-do integration with offline cache; see [docs/routines.md](docs/routines.md).
 
 **Taskbar transparency & settings**
 - Optional automatic transparent taskbar (default on) applied to primary and secondary taskbars without administrator privileges, restored cleanly when disabled, on exit, and during NSIS uninstall.
-- Per-module toggles, monitor panel/collapsed metric selectors, GPU picker, and two-layer semantic design tokens with zero blur, glow, or gradients.
+- Per-module toggles, monitor selectors, GPU picker, planner preferences, notification privacy/rules, and AI agent hook manager using two-layer semantic design tokens with zero blur, glow, or gradients.
 
 ## How the overlay works
 
@@ -65,12 +76,12 @@ PulseIsland sits unobtrusively at the top of your primary display without steali
 | `compact` | `240 × 36` (up to `280 × 36` finished, plus `36` secondary capsule) | Shows up to two active items |
 | `peek` | `320 × 44` | Quick hover controls for media, agent status, and quick note |
 | `note` | `400 × 52` (expands up to 4 lines) | Keyboard-focusable Second Brain note capture |
-| `panel` | `400 × 228–360` | Full tabbed interface with 9-icon dock |
+| `panel` | `400 × 228–360` | Full tabbed interface with 11-icon dock |
 
 Compact slots follow a fixed priority order so low-priority metrics never crowd out important alerts:
 
 ```text
-service > agent > timer > media > monitor
+service > agent > timer > notice > media > planner > monitor
 ```
 
 All numeric readouts (percentages, throughput, memory, durations, and clock values) use `tabular-nums`.
@@ -81,7 +92,7 @@ All numeric readouts (percentages, throughput, memory, durations, and clock valu
 | --- | --- |
 | Framework | Tauri 2 |
 | Frontend | React 19, Vite 8, TypeScript 6 |
-| Native backend | Rust (`windows` 0.62, `webview2-com` 0.39, `tiny_http`, `reqwest`, `keyring`) |
+| Native backend | Rust (`windows` 0.62, `webview2-com` 0.39, `rusqlite` 0.35, `rrule` 0.14, `tiny_http`, `reqwest`, `keyring`) |
 | System sampling | Windows PDH, DXGI, Win32 APIs, and `sysinfo` 0.35 |
 | Icons & typography | `lucide-react` (1.75 stroke), Segoe UI Variable |
 | Tests | Vitest, `cargo test` |
@@ -99,10 +110,12 @@ pulse-island/
 ├── src/
 │   ├── app/                        # shell, panel body, listeners, CSS modules
 │   ├── features/
-│   │   ├── agent-activity/
+│   │   ├── agent-activity/         # sessions, approvals, questions, hook manager
 │   │   ├── clipboard/
 │   │   ├── media/
+│   │   ├── notices/                # Windows toast list, OTP copy, rules, toast bar
 │   │   ├── pill/                   # state machine, sizes, priority, dock
+│   │   ├── planner/                # calendar, events, to-dos, daily notes, reminders
 │   │   ├── quick-note/
 │   │   ├── routines/
 │   │   ├── service-status/
@@ -119,10 +132,12 @@ pulse-island/
     └── src/
         ├── bin/pulse_island_hook.rs
         └── features/
-            ├── agent_activity/
+            ├── agent_activity/     # named pipe server, broker, transcript watch, hook installer
             ├── clipboard/
             ├── media/
+            ├── notices/            # WinRT listener, EvtSubscribe push, DPAPI store, OTP
             ├── pill/               # topmost guard, hover tracker, drop target, display power
+            ├── planner/            # SQLite store, RRULE recurrence, waitable timer scheduler
             ├── quick_note/
             ├── routines/
             ├── service_status/
@@ -152,7 +167,7 @@ npm install
 npm run tauri dev
 ```
 
-Configure service URLs and API tokens from the Settings tab. Tokens are stored securely in Windows Credential Manager.
+Configure service URLs, notification permissions, AI agent hooks, and API tokens from the Settings tab. Tokens are stored securely in Windows Credential Manager.
 
 ### Test
 
@@ -164,7 +179,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ### Build a Windows installer
 
+Build the hook helper binary first so NSIS bundles it beside `pulse-island.exe`:
+
 ```powershell
+cargo build --release --manifest-path src-tauri/Cargo.toml --bin pulse-island-hook
 npx tauri build --bundles nsis --features custom-protocol
 ```
 

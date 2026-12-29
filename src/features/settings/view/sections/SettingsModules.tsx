@@ -9,8 +9,10 @@ const MODULES: ReadonlyArray<readonly [keyof ModuleToggles, string]> = [
   ["clipboard", "Clipboard"],
   ["timer", "Timer"],
   ["shelf", "Shelf"],
+  ["notices", "Notifikasi"],
+  ["planner", "Planner"],
   ["monitor", "Monitor"],
-  ["routines", "Rutin"],
+  ["routines", "Rutin (API)"],
 ];
 
 interface SettingsModulesProps {

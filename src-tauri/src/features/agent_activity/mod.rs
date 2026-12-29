@@ -1,3 +1,11 @@
+pub mod commands;
 pub mod event_reader;
+pub mod hook_install;
+pub mod hook_merge;
 pub mod hook_server;
+pub mod pending;
+pub mod pipe_handler;
+pub mod pipe_server;
 pub mod session_store;
+pub mod status_map;
+pub mod transcript_watch;

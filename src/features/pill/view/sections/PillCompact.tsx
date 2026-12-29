@@ -78,12 +78,19 @@ function ActivityVisual({ activity }: { activity: CompactActivity }) {
     );
   }
   if (activity.kind === "agent") {
+    if (activity.status === "warning") return <AppIcon name="alert-triangle" size={16} className="pi-color-warning" />;
     if (activity.status === "done") return <AppIcon name="check-circle" size={16} className="pi-color-done" />;
     if (activity.status === "error") return <AppIcon name="alert-circle" size={16} className="pi-color-error" />;
     return <AppIcon name="bot" size={16} />;
   }
   if (activity.kind === "timer") {
     return <AppIcon name="timer" size={16} />;
+  }
+  if (activity.kind === "planner") {
+    return <AppIcon name="calendar" size={16} />;
+  }
+  if (activity.kind === "notice") {
+    return <AppIcon name="bell" size={16} className="pi-color-accent" />;
   }
   if (activity.kind === "monitor") {
     const cls = activity.status === "error" ? "pi-color-error" : activity.status === "warning" ? "pi-color-warning" : "";
@@ -115,7 +122,7 @@ function ActivityTrailing({ activity }: { activity: CompactActivity }) {
       </span>
     );
   }
-  const tabular = activity.kind === "timer" || activity.kind === "monitor"
+  const tabular = activity.kind === "timer" || activity.kind === "monitor" || activity.kind === "planner"
     ? "pi-compact-text pi-tabular"
     : "pi-compact-text";
   return <span className={tabular}>{activity.rightLabel}</span>;
