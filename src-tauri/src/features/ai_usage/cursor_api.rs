@@ -1,4 +1,4 @@
-use super::model::{format_eta_ms, http_client, parse_ts_flexible, QuotaWindow, UsageEvent};
+use super::model::{format_reset_label, http_client, parse_ts_flexible, QuotaWindow, UsageEvent};
 use serde_json::{json, Value};
 
 const PERIOD_URL: &str = "https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage";
@@ -78,7 +78,7 @@ pub fn parse_cursor_quota_json(val: &Value, now_ms: i64) -> (Option<String>, Vec
     let reset_label = val
         .get("billingCycleEnd")
         .and_then(parse_ts_flexible)
-        .map(|ms| format_eta_ms(ms - now_ms))
+        .map(|ms| format_reset_label(ms, now_ms))
         .unwrap_or_else(|| "—".into());
 
     let usage = val.pointer("/individualUsage/plan").or_else(|| val.get("planUsage"));

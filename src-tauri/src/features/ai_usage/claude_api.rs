@@ -1,4 +1,4 @@
-use super::model::{format_eta_ms, http_client, parse_ts_flexible, QuotaWindow};
+use super::model::{format_reset_label, http_client, parse_ts_flexible, QuotaWindow};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -85,7 +85,7 @@ pub fn parse_claude_usage_json(val: &Value, now_ms: i64) -> Vec<QuotaWindow> {
         let reset_label = entry
             .get("resets_at")
             .and_then(parse_ts_flexible)
-            .map(|ms| format_eta_ms(ms - now_ms))
+            .map(|ms| format_reset_label(ms, now_ms))
             .unwrap_or_else(|| "—".into());
         windows.push(QuotaWindow {
             label: label.into(),
@@ -127,7 +127,8 @@ mod tests {
         assert_eq!(wins[0].label, "5 jam");
         assert_eq!(wins[0].used_pct, 34.0);
         assert!(wins[0].is_live_quota);
-        assert_eq!(wins[0].reset_label, "dlm 2j 13m");
+        assert!(wins[0].reset_label.starts_with("Reset "));
+        assert!(wins[0].reset_label.contains("(2j 13m)"));
         assert_eq!(wins[1].label, "Mingguan");
         assert_eq!(wins[1].used_pct, 58.0);
     }

@@ -1,5 +1,6 @@
 pub mod aggregate;
 pub mod antigravity;
+pub mod antigravity_api;
 pub mod claude;
 pub mod claude_api;
 pub mod codex;
@@ -104,7 +105,7 @@ mod tests {
         let events = vec![
             UsageEvent {
                 app_id: "claude".into(), app_name: "Claude".into(), model: "claude-sonnet-5".into(),
-                ts_ms: now - 30 * 60_000, input: 1000, cache_write: 500, cache_read: 2000, output: 100,
+                ts_ms: now - 10_000, input: 1000, cache_write: 500, cache_read: 2000, output: 100,
                 exact_cost_usd: None,
             },
             UsageEvent {

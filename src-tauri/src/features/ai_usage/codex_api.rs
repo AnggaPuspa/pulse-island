@@ -1,4 +1,4 @@
-use super::model::{format_eta_ms, http_client, parse_ts_flexible, QuotaWindow};
+use super::model::{format_reset_label, http_client, parse_ts_flexible, QuotaWindow};
 use serde_json::Value;
 use std::path::Path;
 
@@ -49,9 +49,9 @@ pub fn parse_codex_usage_json(val: &Value, now_ms: i64) -> Option<CodexOnline> {
             "Kuota"
         };
         let reset_label = if let Some(after) = entry.get("reset_after_seconds").and_then(|v| v.as_i64()) {
-            format_eta_ms(after * 1000)
+            format_reset_label(now_ms + after * 1000, now_ms)
         } else if let Some(at_ms) = entry.get("reset_at").and_then(parse_ts_flexible) {
-            format_eta_ms(at_ms - now_ms)
+            format_reset_label(at_ms, now_ms)
         } else {
             "—".into()
         };
@@ -99,7 +99,8 @@ mod tests {
         assert_eq!(parsed.windows.len(), 2);
         assert_eq!(parsed.windows[0].label, "5 jam");
         assert_eq!(parsed.windows[0].used_pct, 42.0);
-        assert_eq!(parsed.windows[0].reset_label, "dlm 30m");
+        assert!(parsed.windows[0].reset_label.starts_with("Reset "));
+        assert!(parsed.windows[0].reset_label.contains("(30m)"));
         assert_eq!(parsed.windows[1].label, "Mingguan");
         assert_eq!(parsed.windows[1].used_pct, 16.0);
     }

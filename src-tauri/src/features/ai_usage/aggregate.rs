@@ -1,5 +1,5 @@
 use super::model::{
-    estimate_cost_usd, format_eta_ms, AiUsageSnapshot, QuotaWindow, ToolMeta, ToolUsageCard,
+    estimate_cost_usd, format_reset_label, AiUsageSnapshot, QuotaWindow, ToolMeta, ToolUsageCard,
     UsageEvent, UsageRow,
 };
 use chrono::{Local, TimeZone};
@@ -108,7 +108,7 @@ fn round2(val: f64) -> f64 {
 
 fn eta_opt(oldest_ms: i64, window_ms: i64, now_ms: i64) -> String {
     if oldest_ms == i64::MAX { return "—".into(); }
-    format_eta_ms(oldest_ms + window_ms - now_ms)
+    format_reset_label(oldest_ms + window_ms, now_ms)
 }
 
 fn local_midnight_ms(now_ms: i64) -> i64 {

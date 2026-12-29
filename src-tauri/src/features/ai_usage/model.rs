@@ -90,18 +90,40 @@ pub fn http_client() -> Option<reqwest::blocking::Client> {
         .ok()
 }
 
-pub fn format_eta_ms(rem_ms: i64) -> String {
+const ID_MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+pub fn format_countdown_ms(rem_ms: i64) -> String {
     if rem_ms <= 0 {
         return "segera".into();
     }
     let hours = rem_ms / 3_600_000;
     let mins = (rem_ms % 3_600_000) / 60_000;
     if hours >= 24 {
-        format!("dlm {}h {}j", hours / 24, hours % 24)
+        format!("{}h {}j", hours / 24, hours % 24)
     } else if hours > 0 {
-        format!("dlm {}j {}m", hours, mins)
+        format!("{}j {}m", hours, mins)
     } else {
-        format!("dlm {}m", mins.max(1))
+        format!("{}m", mins.max(1))
+    }
+}
+
+pub fn format_reset_label(reset_ms: i64, now_ms: i64) -> String {
+    use chrono::{Datelike, Local, TimeZone, Timelike};
+    let rem_ms = reset_ms - now_ms;
+    if rem_ms <= 0 {
+        return "Reset segera".into();
+    }
+    let cd = format_countdown_ms(rem_ms);
+    let Some(dt) = Local.timestamp_millis_opt(reset_ms).single() else {
+        return format!("Reset dlm {cd}");
+    };
+    if rem_ms < 24 * 3_600_000 {
+        format!("Reset {:02}:{:02} ({cd})", dt.hour(), dt.minute())
+    } else {
+        let mon = ID_MONTHS[(dt.month().saturating_sub(1) as usize).min(11)];
+        format!("Reset {} {} {:02}:{:02} ({cd})", dt.day(), mon, dt.hour(), dt.minute())
     }
 }
 

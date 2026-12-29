@@ -1,17 +1,19 @@
-use super::model::{file_modified_recent, parse_rfc3339_ms, QuotaWindow, ToolMeta, UsageEvent};
+use super::model::{file_modified_recent, parse_rfc3339_ms, ToolMeta, UsageEvent};
 use serde_json::Value;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
 pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
     let dirs = antigravity_dirs();
-    let detected = dirs.iter().any(|p| p.exists());
-    let cli_windows = if detected { fetch_agy_cli_windows() } else { Vec::new() };
+    let cli_windows = super::antigravity_api::fetch_live(now_ms);
+    let detected = dirs.iter().any(|p| p.exists()) || !cli_windows.is_empty();
     let quota_source = if cli_windows.is_empty() { "Lokal" } else { "Live" }.into();
+    let note = if cli_windows.is_empty() && detected {
+        Some("Estimasi log lokal · pasang agy CLI untuk kuota & reset live".into())
+    } else {
+        None
+    };
     let live_windows = if cli_windows.is_empty() { None } else { Some(cli_windows) };
 
     let meta = ToolMeta {
@@ -23,7 +25,7 @@ pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
         window_b_label: "Gemini mingguan".into(),
         live_windows,
         quota_source,
-        note: None,
+        note,
     };
     let cutoff_ms = now_ms - 31 * 86_400_000;
     let cutoff_secs = (cutoff_ms.max(0) / 1000) as u64;
@@ -62,58 +64,6 @@ fn antigravity_dirs() -> Vec<PathBuf> {
         push_gemini(&mut dirs, &w.root);
     }
     dirs
-}
-
-fn fetch_agy_cli_windows() -> Vec<QuotaWindow> {
-    let mut cmd = std::process::Command::new("agy");
-    cmd.args(["-p", "/usage"]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
-    let Ok(output) = cmd.output() else { return Vec::new() };
-    if !output.status.success() {
-        return Vec::new();
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    parse_agy_usage_text(&stdout)
-}
-
-pub fn parse_agy_usage_text(stdout: &str) -> Vec<QuotaWindow> {
-    let mut windows = Vec::new();
-    for line in stdout.lines() {
-        let Some(pct_pos) = line.find('%') else { continue };
-        let before = line[..pct_pos].trim_end();
-        let num_str: String = before
-            .chars()
-            .rev()
-            .take_while(|c| c.is_ascii_digit() || *c == '.')
-            .collect::<String>()
-            .chars()
-            .rev()
-            .collect();
-        let Ok(pct) = num_str.parse::<f64>() else { continue };
-        let lower = line.to_ascii_lowercase();
-        let label = if lower.contains("5h") || lower.contains("5-hour") || lower.contains("5 hour") {
-            "Gemini 5 jam"
-        } else if lower.contains("week") {
-            "Gemini mingguan"
-        } else {
-            continue;
-        };
-        if windows.iter().any(|w: &QuotaWindow| w.label == label) {
-            continue;
-        }
-        windows.push(QuotaWindow {
-            label: label.into(),
-            used_pct: pct.clamp(0.0, 100.0).round(),
-            tokens: 0,
-            reset_label: "—".into(),
-            is_live_quota: true,
-        });
-    }
-    windows
 }
 
 pub fn parse_antigravity_line(line: &str) -> Option<UsageEvent> {
