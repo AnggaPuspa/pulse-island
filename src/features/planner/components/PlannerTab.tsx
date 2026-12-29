@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { IconButton } from "../../../shared/design/components/icon-button/IconButton";
-import { AppIcon } from "../../../shared/design/icons/AppIcon";
 import type { WeekStart } from "../../settings/logic/settings-types";
 import type {
   DeleteScope,
@@ -10,10 +8,11 @@ import type {
   PlannerEventInput,
   PlannerTodo,
 } from "../types";
-import { formatTimeRange } from "../viewModel";
+import { formatDayHeader, todayIso } from "../viewModel";
 import { PlannerCalendar } from "./PlannerCalendar";
 import { PlannerDailyNote } from "./PlannerDailyNote";
 import { PlannerEventEditor } from "./PlannerEventEditor";
+import { PlannerEventTimeline, PlannerQuickAddBar } from "./PlannerEventTimeline";
 import { PlannerTodoList } from "./PlannerTodoList";
 
 type SubView = "events" | "todos" | "note";
@@ -40,7 +39,31 @@ interface PlannerTabProps {
 export function PlannerTab(props: PlannerTabProps) {
   const [sub, setSub] = useState<SubView>("events");
   const [editing, setEditing] = useState(false);
+  const [quickTitle, setQuickTitle] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<Occurrence | null>(null);
+  const nowMs = Date.now();
+  const isToday = props.selectedDay === todayIso();
+  const eventCount = props.dayData.events.length;
+  const openTodoCount = props.dayData.todos.filter((t) => !t.done).length;
+
+  const submitQuickEvent = () => {
+    const clean = quickTitle.trim();
+    if (!clean) {
+      setEditing(true);
+      return;
+    }
+    props.onSaveEvent({
+      title: clean,
+      notes: "",
+      startLocal: `${props.selectedDay}T09:00`,
+      endLocal: `${props.selectedDay}T10:00`,
+      allDay: false,
+      rrule: null,
+      untilLocal: null,
+      remindMinutes: 15,
+    });
+    setQuickTitle("");
+  };
 
   return (
     <section className="pi-plan-layout">
@@ -57,39 +80,56 @@ export function PlannerTab(props: PlannerTabProps) {
         }}
         onChangeMonth={props.onChangeMonth}
       />
+
       <div className="pi-plan-right">
-        <div className="pi-plan-right-head">
-          <span className="pi-label-strong pi-tabular">{props.selectedDay}</span>
-          {sub === "events" && !editing ? (
-            <IconButton label="Tambah event" size="peek" onClick={() => setEditing(true)}>
-              <AppIcon name="plus" size={14} />
-            </IconButton>
-          ) : null}
-        </div>
-        <div className="pi-plan-tabs" role="tablist" aria-label="Bagian planner">
-          {(["events", "todos", "note"] as SubView[]).map((id) => (
+        <div className="pi-plan-head-bar">
+          <div className="pi-plan-day-meta">
+            <span className="pi-plan-day-title">{formatDayHeader(props.selectedDay)}</span>
+            {isToday ? <span className="pi-caption pi-text-tertiary">Hari ini</span> : null}
+          </div>
+          <div className="pi-plan-seg" role="tablist" aria-label="Bagian planner">
             <button
-              key={id}
               type="button"
               role="tab"
-              aria-selected={sub === id}
-              className={sub === id ? "pi-seg-btn pi-seg-active" : "pi-seg-btn"}
-              onClick={() => {
-                setSub(id);
-                setEditing(false);
-              }}
+              aria-selected={sub === "events"}
+              className={sub === "events" ? "pi-plan-seg-btn pi-plan-seg-active" : "pi-plan-seg-btn"}
+              onClick={() => { setSub("events"); setEditing(false); }}
             >
-              {id === "events" ? "Event" : id === "todos" ? "To-do" : "Catatan"}
+              <span>Event</span>
+              {eventCount > 0 ? <span className="pi-plan-seg-count pi-tabular">{eventCount}</span> : null}
             </button>
-          ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sub === "todos"}
+              className={sub === "todos" ? "pi-plan-seg-btn pi-plan-seg-active" : "pi-plan-seg-btn"}
+              onClick={() => { setSub("todos"); setEditing(false); }}
+            >
+              <span>To-do</span>
+              {openTodoCount > 0 ? <span className="pi-plan-seg-count pi-tabular">{openTodoCount}</span> : null}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sub === "note"}
+              className={sub === "note" ? "pi-plan-seg-btn pi-plan-seg-active" : "pi-plan-seg-btn"}
+              onClick={() => { setSub("note"); setEditing(false); }}
+            >
+              <span>Catatan</span>
+              {props.dayData.hasNote ? <span className="pi-plan-seg-dot" aria-hidden="true" /> : null}
+            </button>
+          </div>
         </div>
+
         <div className="pi-plan-content">
           {sub === "events" ? (
             editing ? (
               <PlannerEventEditor
                 defaultDay={props.selectedDay}
+                initialTitle={quickTitle}
                 onSave={(ev) => {
                   props.onSaveEvent(ev);
+                  setQuickTitle("");
                   setEditing(false);
                 }}
                 onCancel={() => setEditing(false)}
@@ -104,8 +144,9 @@ export function PlannerTab(props: PlannerTabProps) {
                 </div>
               </div>
             ) : (
-              <EventList
+              <PlannerEventTimeline
                 events={props.dayData.events}
+                nowMs={nowMs}
                 onDelete={(occ) => {
                   if (occ.recurring) setConfirmDelete(occ);
                   else props.onDeleteEvent(occ.eventId, null, "all");
@@ -130,31 +171,16 @@ export function PlannerTab(props: PlannerTabProps) {
             />
           )}
         </div>
+
+        {sub === "events" && !editing ? (
+          <PlannerQuickAddBar
+            value={quickTitle}
+            onChange={setQuickTitle}
+            onSubmit={submitQuickEvent}
+            onOpenEditor={() => setEditing(true)}
+          />
+        ) : null}
       </div>
     </section>
-  );
-}
-
-function EventList({ events, onDelete }: { events: Occurrence[]; onDelete: (occ: Occurrence) => void }) {
-  if (events.length === 0) {
-    return <span className="pi-caption pi-text-tertiary">Tidak ada event hari ini</span>;
-  }
-  return (
-    <ul className="pi-list">
-      {events.map((occ) => (
-        <li key={`${occ.eventId}-${occ.start}`} className="pi-plan-event-row">
-          <div className="pi-plan-event-meta">
-            <span className="pi-ellipsis pi-label-strong">{occ.title}</span>
-            <span className="pi-caption pi-text-tertiary pi-tabular">
-              {formatTimeRange(occ.start, occ.end, occ.allDay)}
-              {occ.recurring ? " · berulang" : ""}
-            </span>
-          </div>
-          <IconButton label={`Hapus ${occ.title}`} size="peek" onClick={() => onDelete(occ)}>
-            <AppIcon name="trash" size={14} />
-          </IconButton>
-        </li>
-      ))}
-    </ul>
   );
 }

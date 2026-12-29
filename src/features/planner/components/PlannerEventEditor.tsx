@@ -11,12 +11,13 @@ import {
 
 interface PlannerEventEditorProps {
   defaultDay: string;
+  initialTitle?: string;
   onSave: (event: PlannerEventInput) => void;
   onCancel: () => void;
 }
 
-export function PlannerEventEditor({ defaultDay, onSave, onCancel }: PlannerEventEditorProps) {
-  const [title, setTitle] = useState("");
+export function PlannerEventEditor({ defaultDay, initialTitle = "", onSave, onCancel }: PlannerEventEditorProps) {
+  const [title, setTitle] = useState(initialTitle);
   const [notes, setNotes] = useState("");
   const [allDay, setAllDay] = useState(false);
   const [multiDay, setMultiDay] = useState(false);

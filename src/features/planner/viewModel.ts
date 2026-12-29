@@ -1,10 +1,17 @@
 import type { WeekStart } from "../settings/logic/settings-types";
-import type { CollapsedPlanner, RrulePreset } from "./types";
+import type { CollapsedPlanner, Occurrence, RrulePreset } from "./types";
 
 export interface CalendarCell {
   iso: string;
   dayNumber: number;
   inMonth: boolean;
+}
+
+export interface EventTiming {
+  state: "allday" | "ended" | "live" | "upcoming";
+  startHm: string;
+  endHm: string;
+  subtitle: string | null;
 }
 
 export function formatIsoDay(date: Date): string {
@@ -20,7 +27,7 @@ export function todayIso(): string {
 
 export function buildMonthGrid(year: number, month: number, weekStartsOn: WeekStart): CalendarCell[] {
   const first = new Date(year, month - 1, 1);
-  const startDow = first.getDay(); // 0=Sun..6=Sat
+  const startDow = first.getDay();
   const offset = weekStartsOn === "monday" ? (startDow + 6) % 7 : startDow;
   const start = new Date(year, month - 1, 1 - offset);
   const cells: CalendarCell[] = [];
@@ -53,6 +60,16 @@ export function monthTitle(year: number, month: number): string {
   });
 }
 
+export function formatDayHeader(isoDay: string): string {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  if (!y || !m || !d) return isoDay;
+  return new Date(y, m - 1, d).toLocaleDateString("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
 export function buildRrule(preset: RrulePreset): string | null {
   if (preset === "daily") return "FREQ=DAILY";
   if (preset === "weekdays") return "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR";
@@ -74,10 +91,63 @@ export function parseRrulePreset(rrule?: string | null): RrulePreset {
 }
 
 export function formatTimeRange(start: string, end: string, allDay: boolean): string {
-  if (allDay) return "Sepanjang hari";
+  if (allDay) return "Seharian";
   const s = start.includes("T") ? start.split("T")[1].slice(0, 5) : start;
   const e = end.includes("T") ? end.split("T")[1].slice(0, 5) : end;
   return `${s}–${e}`;
+}
+
+export function formatRemindLabel(minutes?: number | null): string | null {
+  if (minutes === null || minutes === undefined) return null;
+  if (minutes === 0) return "Saat mulai";
+  if (minutes < 60) return `${minutes} mnt sebelum`;
+  if (minutes === 60) return "1 jam sebelum";
+  if (minutes === 1440) return "1 hari sebelum";
+  return `${Math.round(minutes / 60)} jam sebelum`;
+}
+
+export function describeEventTiming(occ: Occurrence, nowMs: number): EventTiming {
+  if (occ.allDay) {
+    return { state: "allday", startHm: "Seharian", endHm: "", subtitle: null };
+  }
+  const startHm = occ.start.includes("T") ? occ.start.split("T")[1].slice(0, 5) : occ.start;
+  const endHm = occ.end.includes("T") ? occ.end.split("T")[1].slice(0, 5) : occ.end;
+  const startMs = parseLocalIsoMs(occ.start);
+  const endMs = parseLocalIsoMs(occ.end);
+  if (startMs === null || endMs === null) {
+    return { state: "upcoming", startHm, endHm, subtitle: null };
+  }
+  if (nowMs >= endMs) {
+    return { state: "ended", startHm, endHm, subtitle: "Selesai" };
+  }
+  if (nowMs >= startMs) {
+    const leftMin = Math.max(1, Math.ceil((endMs - nowMs) / 60_000));
+    return {
+      state: "live",
+      startHm,
+      endHm,
+      subtitle: `Berlangsung · sisa ${formatDuration(leftMin)}`,
+    };
+  }
+  const untilMin = Math.ceil((startMs - nowMs) / 60_000);
+  const subtitle = untilMin <= 18 * 60 ? `Dalam ${formatDuration(untilMin)}` : null;
+  return { state: "upcoming", startHm, endHm, subtitle };
+}
+
+function parseLocalIsoMs(iso: string): number | null {
+  const [datePart, timePart] = iso.split("T");
+  if (!datePart || !timePart) return null;
+  const [y, m, d] = datePart.split("-").map(Number);
+  const [hh, mm] = timePart.split(":").map(Number);
+  if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) return null;
+  return new Date(y, m - 1, d, hh, mm).getTime();
+}
+
+function formatDuration(mins: number): string {
+  if (mins < 60) return `${mins} mnt`;
+  const h = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem === 0 ? `${h} jam` : `${h} jam ${rem} mnt`;
 }
 
 export function formatCollapsedPlannerLabel(item: CollapsedPlanner): string {

@@ -46,11 +46,7 @@ export function PlannerCalendar({
         <span className="pi-cal-title">{monthTitle(year, month)}</span>
         <div className="pi-cal-nav">
           {!isCurrentMonth ? (
-            <button
-              type="button"
-              className="pi-chip-mini"
-              onClick={() => onSelectDay(today)}
-            >
+            <button type="button" className="pi-chip-mini" onClick={() => onSelectDay(today)}>
               Hari ini
             </button>
           ) : null}
@@ -89,11 +85,13 @@ export function PlannerCalendar({
               onClick={() => onSelectDay(cell.iso)}
               aria-pressed={isSelected}
             >
-              <span>{cell.dayNumber}</span>
+              <span className="pi-cal-day">{cell.dayNumber}</span>
               <span className="pi-cal-marks" aria-hidden="true">
-                {mk?.hasMultiDay ? <span className="pi-cal-line" /> : mk && mk.eventCount > 0 ? <span className="pi-cal-dot" /> : null}
-                {mk?.hasNote ? <span className="pi-cal-note-dot" /> : null}
+                {mk && mk.eventCount > 0 ? <span className="pi-cal-dot" /> : null}
+                {mk?.hasOpenTodo ? <span className="pi-cal-ring" /> : null}
+                {mk?.hasNote ? <span className="pi-cal-dash" /> : null}
               </span>
+              {mk?.hasMultiDay ? <span className="pi-cal-span" aria-hidden="true" /> : null}
             </button>
           );
         })}

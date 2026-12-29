@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildMonthGrid,
   buildRrule,
+  describeEventTiming,
   formatCollapsedPlannerLabel,
+  formatRemindLabel,
   isDay31,
   parseRrulePreset,
   shiftMonth,
@@ -24,6 +26,23 @@ describe("planner viewModel", () => {
     expect(parseRrulePreset(null)).toBe("none");
     expect(isDay31("2027-01-31T09:00")).toBe(true);
     expect(isDay31("2027-01-15T09:00")).toBe(false);
+  });
+
+  it("describes ended, live, upcoming, and all-day timeline status", () => {
+    const now = new Date(2026, 11, 29, 14, 20).getTime();
+    const base = { eventId: "1", title: "Review", notes: "", allDay: false, recurring: false };
+    expect(describeEventTiming({ ...base, start: "2026-12-29T10:00", end: "2026-12-29T11:00" }, now).state).toBe("ended");
+    expect(describeEventTiming({ ...base, start: "2026-12-29T14:00", end: "2026-12-29T15:00" }, now)).toMatchObject({
+      state: "live",
+      subtitle: "Berlangsung · sisa 40 mnt",
+    });
+    expect(describeEventTiming({ ...base, start: "2026-12-29T16:20", end: "2026-12-29T17:00" }, now)).toMatchObject({
+      state: "upcoming",
+      subtitle: "Dalam 2 jam",
+    });
+    expect(describeEventTiming({ ...base, allDay: true, start: "2026-12-29T00:00", end: "2026-12-29T23:59" }, now).state).toBe("allday");
+    expect(formatRemindLabel(15)).toBe("15 mnt sebelum");
+    expect(formatRemindLabel(0)).toBe("Saat mulai");
   });
 
   it("formats collapsed labels for running, next, and todos", () => {
