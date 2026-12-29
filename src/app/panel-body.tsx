@@ -47,7 +47,7 @@ interface PanelBodyProps {
 
 export function PanelBody(props: PanelBodyProps) {
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
-  if (props.tab === "home") return <HomePanel model={props.model} />;
+  if (props.tab === "home") return <HomePanel model={props.model} onSelectTab={props.onSelectTab} />;
   if (props.tab === "ai") {
     return (
       <AgentTab
@@ -75,23 +75,23 @@ export function PanelBody(props: PanelBodyProps) {
   return <SettingsPanel {...props} section={settingsSection} onSectionChange={setSettingsSection} />;
 }
 
-function HomePanel({ model }: { model: Model }) {
+function HomePanel({ model, onSelectTab }: { model: Model; onSelectTab?: (tab: PanelTab) => void }) {
   const running = model.sessions.filter((session) => session.status === "running");
+  const musicLabel = model.media.hasSession
+    ? [model.media.title, model.media.artist, model.media.sourceApp].filter(Boolean).join(" · ")
+    : "Tidak ada pemutar";
   return (
     <HomeTab
       services={model.services}
       runningAgents={running.length ? running.map((item) => item.agent).join(", ") : "Tidak ada"}
-      musicLabel={
-        model.media.hasSession
-          ? [model.media.title, model.media.artist, model.media.sourceApp].filter(Boolean).join(" · ")
-          : "Tidak ada pemutar"
-      }
+      musicLabel={musicLabel}
       queueCount={model.queueCount}
       showRoutines={model.settings.modules.routines}
       routines={model.routines}
       routinesOffline={model.routinesOffline}
       onCompleteRoutine={(item) => void refreshAfter(model, invokeCommand("routine_complete", { item }))}
       onSnoozeRoutine={(item) => void refreshAfter(model, invokeCommand("routine_snooze", { item }))}
+      onSelectTab={onSelectTab}
       onOpenDashboard={() => void invokeCommand("open_dashboard")}
     />
   );
@@ -151,7 +151,11 @@ function ShelfPanel({ model, dragging }: { model: Model; dragging: boolean }) {
     <ShelfTab
       items={model.shelf}
       dragging={dragging}
-      onDragOut={(item) => void dragShelfFile(item.storedPath)}
+      onDragOut={(item) => {
+        void dragShelfFile(item.storedPath).then((dropped) => {
+          if (dropped) window.setTimeout(() => refreshAfter(model, invokeCommand("shelf_remove", { id: item.id })), 350);
+        });
+      }}
       onRemove={(id) => void refreshAfter(model, invokeCommand("shelf_remove", { id }))}
       onClear={() => void refreshAfter(model, invokeCommand("shelf_clear"))}
     />
@@ -174,11 +178,7 @@ function SettingsPanel(
       onSectionChange={props.onSectionChange}
       onInstantSave={(next) => {
         props.model.setSettings(next);
-        void invokeCommand("save_settings", {
-          settings: next,
-          token: null,
-          reminderToken: null,
-        });
+        void invokeCommand("save_settings", { settings: next, token: null, reminderToken: null });
       }}
       tokenDraft={props.tokenDraft}
       reminderTokenDraft={props.reminderTokenDraft}

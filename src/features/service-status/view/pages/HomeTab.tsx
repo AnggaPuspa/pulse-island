@@ -2,6 +2,7 @@ import { StatusDot } from "../../../../shared/design/components/status-dot/Statu
 import { AppIcon } from "../../../../shared/design/icons/AppIcon";
 import { BodyText } from "../../../../shared/design/typography/BodyText";
 import { Heading } from "../../../../shared/design/typography/Heading";
+import type { PanelTab } from "../../../pill/logic/pill-types";
 import type { RoutineItem } from "../../../routines/logic/routine-types";
 import { anyServiceDown, type ServiceStatus } from "../../logic/service-status";
 
@@ -15,6 +16,7 @@ interface HomeTabProps {
   routinesOffline?: boolean;
   onCompleteRoutine?: (item: RoutineItem) => void;
   onSnoozeRoutine?: (item: RoutineItem) => void;
+  onSelectTab?: (tab: PanelTab) => void;
   onOpenDashboard: () => void;
 }
 
@@ -28,44 +30,72 @@ export function HomeTab({
   routinesOffline = false,
   onCompleteRoutine,
   onSnoozeRoutine,
+  onSelectTab,
   onOpenDashboard,
 }: HomeTabProps) {
   const down = anyServiceDown(services);
   const serviceSummary = formatServiceSummary(services, down);
+
   return (
-    <section className="pi-tab">
+    <section className="pi-home-shell">
       <div className="pi-tab-header">
-        <Heading>Beranda</Heading>
-        {queueCount > 0 ? (
-          <span className="pi-meta-inline pi-tabular">
-            <AppIcon name="clock" size={14} />
-            <span>{queueCount} menunggu</span>
-          </span>
-        ) : null}
+        <div className="pi-home-head-left">
+          <Heading>Beranda</Heading>
+          {queueCount > 0 ? (
+            <span className="pi-meta-inline pi-tabular">
+              <AppIcon name="clock" size={14} />
+              <span>{queueCount} menunggu</span>
+            </span>
+          ) : null}
+        </div>
+        <button type="button" className="pi-chip-mini" onClick={onOpenDashboard}>
+          <span>Dashboard</span>
+          <AppIcon name="external-link" size={14} />
+        </button>
       </div>
-      <div className="pi-home-rows">
+
+      <div className="pi-home-card">
         <div className="pi-home-row">
           <span className="pi-home-label">
             <StatusDot status={down ? "error" : "ok"} />
             <span>Status layanan</span>
           </span>
-          <span className={down ? "pi-home-value pi-color-error" : "pi-home-value"}>{serviceSummary}</span>
+          <span className={down ? "pi-home-value pi-color-error" : "pi-home-value"}>
+            {serviceSummary}
+          </span>
         </div>
-        <div className="pi-home-row">
+
+        <button
+          type="button"
+          className="pi-home-row pi-home-row-btn"
+          onClick={() => onSelectTab?.("ai")}
+        >
           <span className="pi-home-label">
             <AppIcon name="bot" size={16} />
             <span>Agent aktif</span>
           </span>
-          <span className="pi-home-value">{runningAgents}</span>
-        </div>
-        <div className="pi-home-row">
+          <span className="pi-home-val-wrap">
+            <span className="pi-home-value">{runningAgents}</span>
+            <AppIcon name="chevron-right" size={14} className="pi-text-tertiary" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="pi-home-row pi-home-row-btn"
+          onClick={() => onSelectTab?.("music")}
+        >
           <span className="pi-home-label">
             <AppIcon name="music" size={16} />
             <span>Musik</span>
           </span>
-          <span className="pi-home-value">{musicLabel}</span>
-        </div>
+          <span className="pi-home-val-wrap">
+            <span className="pi-home-value">{musicLabel}</span>
+            <AppIcon name="chevron-right" size={14} className="pi-text-tertiary" />
+          </span>
+        </button>
       </div>
+
       {showRoutines ? (
         <HomeRoutines
           items={routines}
@@ -74,12 +104,6 @@ export function HomeTab({
           onSnooze={onSnoozeRoutine}
         />
       ) : null}
-      <div className="pi-home-footer">
-        <button type="button" className="pi-text-btn" onClick={onOpenDashboard}>
-          <span>Buka dashboard</span>
-          <AppIcon name="external-link" size={14} />
-        </button>
-      </div>
     </section>
   );
 }
@@ -96,13 +120,17 @@ function HomeRoutines({
   onSnooze?: (item: RoutineItem) => void;
 }) {
   return (
-    <div className="pi-home-routines">
-      <div className="pi-group-label">Routine dan to-do</div>
-      {offline ? <BodyText caption muted>Menampilkan daftar terakhir (offline)</BodyText> : null}
+    <div className="pi-home-routines-card">
+      <div className="pi-home-routines-head">
+        <span className="pi-label-strong">Routine &amp; To-do</span>
+        {offline ? <span className="pi-home-offline-pill">Offline</span> : null}
+      </div>
       {items.length === 0 ? (
-        <BodyText caption muted>Tidak ada item aktif hari ini</BodyText>
+        <div className="pi-home-routines-empty">
+          <BodyText caption muted>Tidak ada item aktif hari ini.</BodyText>
+        </div>
       ) : (
-        <ul className="pi-list">
+        <ul className="pi-list pi-home-routines-list">
           {items.map((item) => (
             <li key={`${item.kind}-${item.id}`} className="pi-routine-row">
               <button
@@ -112,7 +140,9 @@ function HomeRoutines({
                 onClick={() => onComplete?.(item)}
               >
                 <AppIcon name={item.done ? "check-circle" : "check"} size={14} />
-                <span className={item.done ? "pi-ellipsis pi-text-tertiary" : "pi-ellipsis"}>{item.title}</span>
+                <span className={item.done ? "pi-ellipsis pi-text-tertiary" : "pi-ellipsis"}>
+                  {item.title}
+                </span>
               </button>
               <button type="button" className="pi-chip-mini" onClick={() => onSnooze?.(item)}>
                 Snooze

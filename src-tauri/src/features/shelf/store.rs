@@ -19,6 +19,10 @@ pub struct ShelfItem {
     pub created_at_ms: i64,
 }
 
+pub fn stored_file_path(shelf_dir: &Path, id: &str, name: &str) -> PathBuf {
+    shelf_dir.join(id).join(name)
+}
+
 fn shelf_dir(app: &AppHandle) -> AppResult<PathBuf> {
     let dir = app
         .path()
@@ -56,8 +60,13 @@ pub fn add_paths(app: &AppHandle, paths: Vec<String>) -> AppResult<Vec<ShelfItem
             .unwrap_or("file")
             .to_string();
         let id = uuid::Uuid::new_v4().to_string();
-        let stored = dir.join(format!("{id}-{name}"));
-        fs::copy(&source, &stored).map_err(|err| AppError::new(format!("gagal menyalin file rak: {err}")))?;
+        let stored = stored_file_path(&dir, &id, &name);
+        if let Some(parent) = stored.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|err| AppError::new(format!("gagal membuat folder rak: {err}")))?;
+        }
+        fs::copy(&source, &stored)
+            .map_err(|err| AppError::new(format!("gagal menyalin file rak: {err}")))?;
         let size_bytes = fs::metadata(&stored).map(|m| m.len()).unwrap_or(0);
         items.insert(
             0,
@@ -71,15 +80,16 @@ pub fn add_paths(app: &AppHandle, paths: Vec<String>) -> AppResult<Vec<ShelfItem
         );
     }
     let overflow = split_overflow(&mut items);
-    delete_copies(&overflow);
+    delete_copies(&dir, &overflow);
     save_items(app, &items)?;
     Ok(items)
 }
 
 pub fn remove_item(app: &AppHandle, id: &str) -> AppResult<Vec<ShelfItem>> {
+    let dir = shelf_dir(app)?;
     let mut items = load_items(app);
     if let Some(item) = items.iter().find(|item| item.id == id) {
-        let _ = fs::remove_file(&item.stored_path);
+        delete_entry(&dir, item);
     }
     items.retain(|item| item.id != id);
     save_items(app, &items)?;
@@ -87,20 +97,21 @@ pub fn remove_item(app: &AppHandle, id: &str) -> AppResult<Vec<ShelfItem>> {
 }
 
 pub fn clear_shelf(app: &AppHandle) -> AppResult<Vec<ShelfItem>> {
-    for item in load_items(app) {
-        let _ = fs::remove_file(item.stored_path);
-    }
+    let dir = shelf_dir(app)?;
+    delete_copies(&dir, &load_items(app));
     save_items(app, &[])?;
     Ok(Vec::new())
 }
 
 fn prune(app: &AppHandle, items: Vec<ShelfItem>) -> Vec<ShelfItem> {
+    let Ok(dir) = shelf_dir(app) else { return items };
     let now = now_ms();
     let mut kept = Vec::new();
     let mut dropped = Vec::new();
     for mut item in items {
         let fresh = now.saturating_sub(item.created_at_ms) < MAX_AGE_MS && Path::new(&item.stored_path).exists();
         if fresh && kept.len() < MAX_ITEMS {
+            migrate_legacy_name(&dir, &mut item);
             if item.size_bytes == 0 {
                 item.size_bytes = fs::metadata(&item.stored_path).map(|m| m.len()).unwrap_or(0);
             }
@@ -109,9 +120,22 @@ fn prune(app: &AppHandle, items: Vec<ShelfItem>) -> Vec<ShelfItem> {
             dropped.push(item);
         }
     }
-    delete_copies(&dropped);
+    delete_copies(&dir, &dropped);
     let _ = save_items(app, &kept);
     kept
+}
+
+fn migrate_legacy_name(dir: &Path, item: &mut ShelfItem) {
+    let current = Path::new(&item.stored_path);
+    if current.file_name().and_then(|n| n.to_str()) == Some(item.name.as_str()) {
+        return;
+    }
+    let target = stored_file_path(dir, &item.id, &item.name);
+    if let Some(parent) = target.parent() {
+        if fs::create_dir_all(parent).is_ok() && fs::rename(current, &target).is_ok() {
+            item.stored_path = target.to_string_lossy().to_string();
+        }
+    }
 }
 
 fn split_overflow(items: &mut Vec<ShelfItem>) -> Vec<ShelfItem> {
@@ -121,9 +145,18 @@ fn split_overflow(items: &mut Vec<ShelfItem>) -> Vec<ShelfItem> {
     items.split_off(MAX_ITEMS)
 }
 
-fn delete_copies(items: &[ShelfItem]) {
+fn delete_entry(dir: &Path, item: &ShelfItem) {
+    let p = Path::new(&item.stored_path);
+    let _ = fs::remove_file(p);
+    let id_dir = dir.join(&item.id);
+    if id_dir.is_dir() {
+        let _ = fs::remove_dir_all(id_dir);
+    }
+}
+
+fn delete_copies(dir: &Path, items: &[ShelfItem]) {
     for item in items {
-        let _ = fs::remove_file(&item.stored_path);
+        delete_entry(dir, item);
     }
 }
 
@@ -137,4 +170,19 @@ fn now_ms() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis() as i64)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stored_file_path;
+    use std::path::Path;
+
+    #[test]
+    fn stores_file_with_exact_original_filename_inside_uuid_subfolder() {
+        let base = Path::new("shelf");
+        let id = "e32dfc5f-65f7-4a8b-972a-eed73c000001";
+        let path = stored_file_path(base, id, "Skripsi_Bab1.pdf");
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("Skripsi_Bab1.pdf"));
+        assert_eq!(path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()), Some(id));
+    }
 }
