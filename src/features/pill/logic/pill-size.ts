@@ -1,7 +1,11 @@
 import {
   CAPSULE_GAP_PX,
+  COMPACT_APPROVAL_HEIGHT_PX,
+  COMPACT_APPROVAL_WIDTH_PX,
   COMPACT_FINISHED_WIDTH_PX,
   COMPACT_HEIGHT_PX,
+  COMPACT_TOAST_HEIGHT_PX,
+  COMPACT_TOAST_WIDTH_PX,
   COMPACT_WIDTH_PX,
   IDLE_HEIGHT_PX,
   IDLE_WIDTH_PX,
@@ -38,6 +42,8 @@ export interface PillSizeContext {
   tab?: PanelTab;
   activityCount?: number;
   timerFinished?: boolean;
+  noticeToast?: boolean;
+  agentApproval?: boolean;
   noteDraft?: string;
   queueCount?: number;
   hasRoutines?: boolean;
@@ -63,6 +69,12 @@ export function sizeForPhase(phase: PillPhase, context: PillSizeContext = {}): P
 }
 
 function compactSize(context: PillSizeContext): PillSize {
+  if (context.agentApproval) {
+    return { width: COMPACT_APPROVAL_WIDTH_PX, height: COMPACT_APPROVAL_HEIGHT_PX };
+  }
+  if (context.noticeToast) {
+    return { width: COMPACT_TOAST_WIDTH_PX, height: COMPACT_TOAST_HEIGHT_PX };
+  }
   const mainWidth = context.timerFinished ? COMPACT_FINISHED_WIDTH_PX : COMPACT_WIDTH_PX;
   const dual = (context.activityCount ?? 1) >= 2;
   const width = dual ? mainWidth + SECONDARY_CAPSULE_PX + CAPSULE_GAP_PX : mainWidth;

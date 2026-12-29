@@ -60,7 +60,7 @@ export function PanelBody(props: PanelBodyProps) {
   if (props.tab === "clipboard") return <ClipboardPanel {...props} />;
   if (props.tab === "timer") return <TimerTab timer={props.model.timer} onChange={props.model.setTimer} />;
   if (props.tab === "shelf") return <ShelfPanel model={props.model} dragging={props.shelfDragging} />;
-  if (props.tab === "notices") return <NoticesPanel notices={props.notices} />;
+  if (props.tab === "notices") return <NoticesPanel model={props.model} notices={props.notices} />;
   if (props.tab === "planner") return <PlannerPanel model={props.model} planner={props.planner} />;
   if (props.tab === "monitor") return <MonitorPanel model={props.model} monitor={props.monitor} />;
   return <SettingsPanel {...props} />;

@@ -45,10 +45,14 @@ export function useNotices(enabled: boolean, toastDurationSec: number) {
   }, [refresh]);
 
   const markRead = useCallback((ids: string[]) => invokeCommand("notices_mark_read", { ids }), []);
-  const remove = useCallback((id: string) => invokeCommand<boolean>("notices_remove", { id }), []);
+  const remove = useCallback(
+    (id: string): Promise<boolean | null> => invokeCommand<boolean>("notices_remove", { id }),
+    [],
+  );
   const clear = useCallback(() => invokeCommand("notices_clear"), []);
   const copyOtp = useCallback((id: string) => invokeCommand("notices_copy_otp", { id }), []);
   const openPrivacy = useCallback(() => invokeCommand("notices_open_privacy_settings"), []);
+  const openApp = useCallback((appId: string) => invokeCommand("notices_open_app", { appId }), []);
   const addToPlanner = useCallback(
     (id: string, kind: "event" | "todo") => invokeCommand("notices_add_to_planner", { id, kind }),
     [],
@@ -70,6 +74,7 @@ export function useNotices(enabled: boolean, toastDurationSec: number) {
     clear,
     copyOtp,
     openPrivacy,
+    openApp,
     addToPlanner,
     setAppRule,
   };

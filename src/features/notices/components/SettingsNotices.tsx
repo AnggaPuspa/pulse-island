@@ -1,5 +1,5 @@
 import { ToggleSwitch } from "../../../shared/design/components/switch/ToggleSwitch";
-import type { AppSettings } from "../../settings/logic/settings-types";
+import type { AppSettings, NoticeAppRule } from "../../settings/logic/settings-types";
 import type { NoticeAccessInfo } from "../types";
 import { accessStatusLabel } from "../viewModel";
 
@@ -21,6 +21,7 @@ export function SettingsNotices({
   const n = settings.notices;
   const update = (patch: Partial<AppSettings["notices"]>) =>
     onChange({ ...settings, notices: { ...n, ...patch } });
+  const ruleEntries = Object.entries(n.appRules);
 
   return (
     <div className="pi-settings-group">
@@ -70,6 +71,40 @@ export function SettingsNotices({
         <span>Simpan riwayat (DPAPI)</span>
         <ToggleSwitch label="Simpan riwayat notifikasi" checked={n.saveHistory} onChange={(saveHistory) => update({ saveHistory })} />
       </div>
+      <div className="pi-setting-row">
+        <span>Batas riwayat</span>
+        <input
+          type="number"
+          min={20}
+          max={500}
+          className="pi-control-input pi-tabular"
+          aria-label="Batas riwayat notifikasi"
+          value={n.historyLimit}
+          onChange={(ev) => update({ historyLimit: Math.min(500, Math.max(20, Number(ev.target.value) || 200)) })}
+        />
+      </div>
+      {ruleEntries.length > 0 ? (
+        <>
+          <div className="pi-caption pi-text-tertiary">Aturan per aplikasi</div>
+          {ruleEntries.map(([appId, rule]) => (
+            <div className="pi-setting-row" key={appId}>
+              <span className="pi-caption pi-ellipsis">{appId}</span>
+              <select
+                className="pi-control-input"
+                aria-label={`Aturan ${appId}`}
+                value={rule}
+                onChange={(ev) =>
+                  update({ appRules: { ...n.appRules, [appId]: ev.target.value as NoticeAppRule } })
+                }
+              >
+                <option value="allow">Tampilkan</option>
+                <option value="silent">Senyap</option>
+                <option value="ignore">Abaikan</option>
+              </select>
+            </div>
+          ))}
+        </>
+      ) : null}
     </div>
   );
 }

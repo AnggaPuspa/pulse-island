@@ -96,6 +96,30 @@ pub fn notices_open_privacy_settings() -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn notices_open_app(app_id: String) -> Result<(), String> {
+    let trimmed = app_id.trim();
+    if trimmed.is_empty()
+        || !trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '!' | '\\'))
+    {
+        return Err("ID aplikasi tidak valid.".into());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let target = format!(r"shell:AppsFolder\{trimmed}");
+        std::process::Command::new("explorer.exe")
+            .arg(target)
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Gagal membuka aplikasi: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub fn notices_add_to_planner(
     app: AppHandle,
     state: State<AppState>,

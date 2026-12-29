@@ -1,0 +1,83 @@
+import { StatusDot } from "../../../../shared/design/components/status-dot/StatusDot";
+import { AppIcon } from "../../../../shared/design/icons/AppIcon";
+import type { NoticeItem } from "../../../notices/types";
+import { appInitial, unreadStack } from "../../../notices/viewModel";
+import type { CompactActivity } from "../../logic/pill-types";
+
+export function ActivityVisual({
+  activity,
+  unreadNotices,
+  showNoticeAppIcon,
+}: {
+  activity: CompactActivity;
+  unreadNotices: NoticeItem[];
+  showNoticeAppIcon: boolean;
+}) {
+  if (activity.kind === "media") {
+    return activity.coverDataUrl ? (
+      <img src={activity.coverDataUrl} alt="" className="pi-cover-mini" />
+    ) : (
+      <AppIcon name="music" size={16} />
+    );
+  }
+  if (activity.kind === "agent") {
+    if (activity.status === "warning") return <AppIcon name="alert-triangle" size={16} className="pi-color-warning" />;
+    if (activity.status === "done") return <AppIcon name="check-circle" size={16} className="pi-color-done" />;
+    if (activity.status === "error") return <AppIcon name="alert-circle" size={16} className="pi-color-error" />;
+    return <AppIcon name="bot" size={16} />;
+  }
+  if (activity.kind === "timer") return <AppIcon name="timer" size={16} />;
+  if (activity.kind === "planner") return <AppIcon name="calendar" size={16} />;
+  if (activity.kind === "notice") {
+    const stack = unreadStack(unreadNotices, 3);
+    if (stack.length === 0 || !showNoticeAppIcon) {
+      return <AppIcon name="bell" size={16} className="pi-color-accent" />;
+    }
+    return (
+      <span className="pi-notice-stack">
+        {stack.map((item) =>
+          item.iconPng ? (
+            <img key={item.id} src={item.iconPng} alt="" className="pi-notice-stack-icon" />
+          ) : (
+            <span key={item.id} className="pi-notice-stack-initial">{appInitial(item.appName)}</span>
+          ),
+        )}
+      </span>
+    );
+  }
+  if (activity.kind === "monitor") {
+    const cls = activity.status === "error" ? "pi-color-error" : activity.status === "warning" ? "pi-color-warning" : "";
+    return <AppIcon name="activity" size={16} className={cls} />;
+  }
+  return <StatusDot status={activity.status === "warning" ? "warning" : "error"} />;
+}
+
+export function ActivityTrailing({ activity }: { activity: CompactActivity }) {
+  if (activity.kind === "media") {
+    const playing = activity.status === "playing";
+    return (
+      <span className="pi-compact-media-right">
+        <span className="pi-compact-text">{activity.rightLabel}</span>
+        <span className={playing ? "pi-eq pi-eq-playing" : "pi-eq"} aria-hidden="true">
+          <span /><span /><span /><span />
+        </span>
+      </span>
+    );
+  }
+  if (activity.kind === "agent" && activity.status === "running") {
+    return (
+      <span className="pi-compact-trail">
+        <span className="pi-spinner" aria-hidden="true" />
+        <span className="pi-compact-text">{activity.rightLabel}</span>
+      </span>
+    );
+  }
+  const tabular =
+    activity.kind === "timer"
+    || activity.kind === "monitor"
+    || activity.kind === "planner"
+    || activity.kind === "notice"
+      ? "pi-compact-text pi-tabular"
+      : "pi-compact-text";
+  return <span className={tabular}>{activity.rightLabel}</span>;
+}

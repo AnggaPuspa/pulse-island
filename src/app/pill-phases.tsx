@@ -32,10 +32,24 @@ function IdlePhase({ model }: PillShellProps) {
   return <PillIdle alert={anyServiceDown(model.services)} clockLabel={clockLabel} />;
 }
 
-function CompactPhase({ model, pill }: PillShellProps) {
+function CompactPhase({ model, pill, notices, agentsAdmin }: PillShellProps) {
+  const approvalSession = model.settings.modules.agents
+    ? model.sessions.find((s) => s.pending?.kind === "approval")
+    : undefined;
+  const pendingApproval = approvalSession?.pending
+    ? { agent: approvalSession.agent, request: approvalSession.pending }
+    : null;
   return (
     <PillCompact
       activities={pill.activities}
+      unreadNotices={notices.snapshot.items}
+      showNoticeAppIcon={model.settings.notices.showAppIcon}
+      activeToast={notices.toast}
+      pendingApproval={pendingApproval}
+      onDismissToast={notices.dismissToast}
+      onOpenTab={pill.onSelectTab}
+      onAgentAnswer={(id, key) => void agentsAdmin.answerRequest(id, key)}
+      onAgentHandBack={(id) => void agentsAdmin.handBackRequest(id)}
       onTimerBreak={() =>
         model.setTimer((current) => startTimer(current, Date.now(), current.breakMs, "Istirahat"))
       }

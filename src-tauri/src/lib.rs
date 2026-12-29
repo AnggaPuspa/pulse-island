@@ -132,6 +132,7 @@ fn register_commands(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<taur
         features::notices::commands::notices_copy_otp,
         features::notices::commands::notices_set_app_rule,
         features::notices::commands::notices_open_privacy_settings,
+        features::notices::commands::notices_open_app,
         features::notices::commands::notices_add_to_planner,
         features::agent_activity::commands::agents_list_sessions,
         features::agent_activity::commands::agents_answer,

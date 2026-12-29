@@ -10,6 +10,10 @@ export const IDLE_HEIGHT_PX = 32;
 export const COMPACT_WIDTH_PX = 240;
 export const COMPACT_FINISHED_WIDTH_PX = 280;
 export const COMPACT_HEIGHT_PX = 36;
+export const COMPACT_TOAST_WIDTH_PX = 320;
+export const COMPACT_TOAST_HEIGHT_PX = 44;
+export const COMPACT_APPROVAL_WIDTH_PX = 360;
+export const COMPACT_APPROVAL_HEIGHT_PX = 56;
 export const SECONDARY_CAPSULE_PX = 36;
 export const CAPSULE_GAP_PX = 6;
 

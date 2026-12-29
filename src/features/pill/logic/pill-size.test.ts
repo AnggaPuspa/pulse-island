@@ -18,6 +18,20 @@ describe("pill size", () => {
       width: 322,
       height: 36,
     });
+    expect(sizeForPhase("compact", { activityCount: 1, noticeToast: true })).toEqual({
+      width: 320,
+      height: 44,
+    });
+    expect(sizeForPhase("compact", { activityCount: 1, agentApproval: true })).toEqual({
+      width: 360,
+      height: 56,
+    });
+    expect(
+      sizeForPhase("compact", { activityCount: 1, noticeToast: true, agentApproval: true }),
+    ).toEqual({
+      width: 360,
+      height: 56,
+    });
   });
 
   it("grows quick note height for multi-line drafts or offline queue", () => {

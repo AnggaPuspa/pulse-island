@@ -19,6 +19,8 @@ interface PillViewModelInput {
   fullscreen: boolean;
   doNotDisturb: boolean;
   activities: CompactActivity[];
+  noticeToast?: boolean;
+  agentApproval?: boolean;
   noteDraft?: string;
   queueCount?: number;
   hasRoutines?: boolean;
@@ -45,6 +47,8 @@ export function usePillViewModel(input: PillViewModelInput) {
     tab: snapshot.tab,
     activityCount: activities.length,
     timerFinished,
+    noticeToast: input.noticeToast,
+    agentApproval: input.agentApproval,
     noteDraft: input.noteDraft,
     queueCount: input.queueCount,
     hasRoutines: input.hasRoutines,

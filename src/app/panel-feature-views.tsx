@@ -9,15 +9,27 @@ import type { usePulseIslandModel } from "./use-pulse-island-model";
 
 type Model = ReturnType<typeof usePulseIslandModel>;
 
-export function NoticesPanel({ notices }: { notices: ReturnType<typeof useNotices> }) {
+export function NoticesPanel({ model, notices }: { model: Model; notices: ReturnType<typeof useNotices> }) {
   return (
     <NoticesTab
       snapshot={notices.snapshot}
+      appRules={model.settings.notices.appRules}
       onRefresh={() => void notices.refresh(true)}
       onRequestAccess={() => void notices.requestAccess()}
       onOpenPrivacy={() => void notices.openPrivacy()}
+      onOpenApp={(appId) => void notices.openApp(appId)}
+      onSetAppRule={(appId, rule) => {
+        model.setSettings({
+          ...model.settings,
+          notices: {
+            ...model.settings.notices,
+            appRules: { ...model.settings.notices.appRules, [appId]: rule },
+          },
+        });
+        void notices.setAppRule(appId, rule);
+      }}
       onMarkRead={(ids) => void notices.markRead(ids)}
-      onRemove={(id) => void notices.remove(id)}
+      onRemove={(id) => notices.remove(id)}
       onClear={() => void notices.clear()}
       onCopyOtp={(id) => void notices.copyOtp(id)}
       onCopyBody={(body) => void invokeCommand("clipboard_copy", {
