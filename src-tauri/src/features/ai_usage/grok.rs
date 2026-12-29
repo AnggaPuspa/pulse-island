@@ -36,10 +36,12 @@ pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
         None
     };
 
+    let plan = read_grok_plan(&dirs)
+        .unwrap_or_else(|| if is_build { "Build".into() } else { "Lokal".into() });
     let meta = ToolMeta {
         id: "grok".into(),
         name: "Grok".into(),
-        plan: if is_build { "Build".into() } else { "Lokal".into() },
+        plan,
         detected,
         window_a_label: "Grok 5 jam".into(),
         window_b_label: "Grok mingguan".into(),
@@ -48,6 +50,32 @@ pub fn collect(now_ms: i64) -> (ToolMeta, Vec<UsageEvent>) {
         note,
     };
     (meta, events)
+}
+
+fn read_grok_plan(dirs: &[PathBuf]) -> Option<String> {
+    for dir in dirs {
+        if let Ok(raw) = std::fs::read_to_string(dir.join("settings_cache.json")) {
+            if let Some(plan) = parse_grok_plan_json(&raw) {
+                return Some(plan);
+            }
+        }
+    }
+    None
+}
+
+pub fn parse_grok_plan_json(raw: &str) -> Option<String> {
+    let outer: Value = serde_json::from_str(raw).ok()?;
+    let payload_str = outer.get("payload")?.as_str()?;
+    let inner: Value = serde_json::from_str(payload_str).ok()?;
+    let settings = inner.get("settings")?;
+    for key in ["subscription_tier_display", "subscription_tier"] {
+        if let Some(s) = settings.get(key).and_then(Value::as_str).map(str::trim) {
+            if !s.is_empty() {
+                return Some(s.to_string());
+            }
+        }
+    }
+    None
 }
 
 fn grok_dirs() -> Vec<PathBuf> {
@@ -144,48 +172,29 @@ fn push_model_stats(model: &str, stats: &Value, ts_ms: i64, out: &mut Vec<UsageE
 
 #[cfg(test)]
 mod tests {
-    use super::parse_grok_usage_json;
+    use super::{parse_grok_plan_json, parse_grok_usage_json};
 
     #[test]
     fn parses_grok_session_usage_json_with_exact_ticks_and_no_double_count() {
-        let sample = r#"{
-            "sessionId": "s1",
-            "updatedAt": "2026-12-29T00:50:14.828575300+00:00",
-            "turns": [
-                {
-                    "turnNumber": 1,
-                    "endedAt": "2026-12-29T00:37:34.786473500+00:00",
-                    "primaryModelId": "grok-4.7-build",
-                    "modelUsage": {
-                        "grok-4.7-build": {
-                            "inputTokens": 425575, "outputTokens": 17556,
-                            "cachedReadTokens": 371584, "cacheCreationTokens": 0,
-                            "costUsdTicks": 3991100000
-                        }
-                    }
-                },
-                {
-                    "turnNumber": 2,
-                    "endedAt": "2026-12-29T00:50:14.828575300+00:00",
-                    "primaryModelId": "grok-4.7-build",
-                    "modelUsage": {
-                        "grok-4.7-build": {
-                            "inputTokens": 1635508, "outputTokens": 32039,
-                            "cachedReadTokens": 1495552, "cacheCreationTokens": 0,
-                            "costUsdTicks": 12199220000
-                        }
-                    }
-                }
-            ]
-        }"#;
+        let sample = r#"{"sessionId":"s1","updatedAt":"2026-12-29T00:50:14.828575300+00:00","turns":[
+            {"turnNumber":1,"endedAt":"2026-12-29T00:37:34.786473500+00:00","primaryModelId":"grok-4.7-build",
+             "modelUsage":{"grok-4.7-build":{"inputTokens":425575,"outputTokens":17556,"cachedReadTokens":371584,"cacheCreationTokens":0,"costUsdTicks":3991100000}}},
+            {"turnNumber":2,"endedAt":"2026-12-29T00:50:14.828575300+00:00","primaryModelId":"grok-4.7-build",
+             "modelUsage":{"grok-4.7-build":{"inputTokens":1635508,"outputTokens":32039,"cachedReadTokens":1495552,"cacheCreationTokens":0,"costUsdTicks":12199220000}}}
+        ]}"#;
         let mut events = Vec::new();
         parse_grok_usage_json(sample, 0, &mut events);
         assert_eq!(events.len(), 2);
         let total: u64 = events.iter().map(|e| e.input + e.cache_write + e.cache_read + e.output).sum();
         let cost: f64 = events.iter().filter_map(|e| e.exact_cost_usd).sum();
-        assert_eq!(total, 2_110_678);
+        assert_eq!((total, events[0].app_id.as_str(), events[0].model.as_str()), (2_110_678, "grok", "grok-4.7-build"));
         assert!((cost - 1.619032).abs() < 0.0001);
-        assert_eq!(events[0].app_id, "grok");
-        assert_eq!(events[0].model, "grok-4.7-build");
+
+        let cache = r#"{"payload":"{\"settings\":{\"subscription_tier\":null,\"subscription_tier_display\":\"SuperGrok\"}}"}"#;
+        assert_eq!(parse_grok_plan_json(cache).as_deref(), Some("SuperGrok"));
+        let fallback = r#"{"payload":"{\"settings\":{\"subscription_tier\":\"SuperGrok Heavy\",\"subscription_tier_display\":\"\"}}"}"#;
+        assert_eq!(parse_grok_plan_json(fallback).as_deref(), Some("SuperGrok Heavy"));
+        let empty = r#"{"payload":"{\"settings\":{\"subscription_tier\":null,\"subscription_tier_display\":null}}"}"#;
+        assert_eq!(parse_grok_plan_json(empty), None);
     }
 }
