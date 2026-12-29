@@ -64,12 +64,19 @@ impl SessionStore {
             existing.status = event.status;
             if !event.summary.is_empty() {
                 existing.summary = event.summary;
+            } else if existing.status == "working" && is_non_work_summary(&existing.summary) {
+                existing.summary = "Berpikir...".into();
             }
             existing.project = event.project;
             existing.updated_at_ms = now;
             existing.pending = pending;
             return;
         }
+        let summary = if event.summary.is_empty() && event.status == "working" {
+            "Berpikir...".into()
+        } else {
+            event.summary
+        };
         sessions.insert(
             0,
             AgentSession {
@@ -78,7 +85,7 @@ impl SessionStore {
                 session_id: event.session_id,
                 project: event.project,
                 status: event.status,
-                summary: event.summary,
+                summary,
                 started_at_ms: now,
                 updated_at_ms: now,
                 pending,
@@ -110,6 +117,13 @@ impl SessionStore {
         }
         sessions.clone()
     }
+}
+
+fn is_non_work_summary(summary: &str) -> bool {
+    matches!(
+        summary.trim(),
+        "" | "Selesai" | "Sesi dimulai" | "Dihentikan" | "Terjadi error" | "Tidak ada kabar dari agent."
+    )
 }
 
 fn is_shared_compat_session(existing: &AgentSession, incoming_agent: &str, session_id: &str) -> bool {
@@ -164,5 +178,17 @@ mod tests {
         store.apply(ev("claude-code", "cc-10", "working"));
         store.apply(ev("cursor", "cur-20", "working"));
         assert_eq!(store.snapshot().len(), 2);
+    }
+
+    #[test]
+    fn keeps_tool_summary_across_followup_preinvocation() {
+        let store = SessionStore::new();
+        store.apply(AgentEvent { agent: "antigravity".into(), session_id: "agy-1".into(), project: "pulse-island".into(), status: "working".into(), summary: "Membaca UsageDetailTable.tsx".into() });
+        store.apply(AgentEvent { agent: "antigravity".into(), session_id: "agy-1".into(), project: "pulse-island".into(), status: "working".into(), summary: String::new() });
+        assert_eq!(store.snapshot()[0].summary, "Membaca UsageDetailTable.tsx");
+
+        store.apply(AgentEvent { agent: "antigravity".into(), session_id: "agy-1".into(), project: "pulse-island".into(), status: "done".into(), summary: "Selesai".into() });
+        store.apply(AgentEvent { agent: "antigravity".into(), session_id: "agy-1".into(), project: "pulse-island".into(), status: "working".into(), summary: String::new() });
+        assert_eq!(store.snapshot()[0].summary, "Berpikir...");
     }
 }

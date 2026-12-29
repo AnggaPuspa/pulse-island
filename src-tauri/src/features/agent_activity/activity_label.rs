@@ -9,11 +9,14 @@ pub fn format_agent_activity(
     event_name: &str,
     tool_name: Option<&str>,
     tool_input: Option<&Value>,
+    invocation_num: Option<u64>,
 ) -> String {
+    let ev = event_name.trim().to_ascii_lowercase();
     if let Some(tool) = tool_name.map(str::trim).filter(|t| !t.is_empty()) {
-        return format_tool_action(tool, tool_input);
+        return format_tool_action(tool, tool_input, ev == "posttooluse");
     }
-    match event_name.trim().to_ascii_lowercase().as_str() {
+    match ev.as_str() {
+        "preinvocation" if invocation_num.unwrap_or(0) > 0 => String::new(),
         "preinvocation" | "userpromptsubmit" | "beforesubmitprompt" => "Berpikir...".into(),
         "postinvocation" | "afteragentresponse" => "Menyusun jawaban...".into(),
         "posttooluse" => String::new(),
@@ -28,10 +31,11 @@ pub fn format_agent_activity(
     }
 }
 
-fn format_tool_action(tool: &str, tool_input: Option<&Value>) -> String {
+fn format_tool_action(tool: &str, tool_input: Option<&Value>, is_post: bool) -> String {
     let obj = tool_input.and_then(Value::as_object);
-    let key = tool.to_ascii_lowercase();
-    match key.as_str() {
+    let raw = tool.rsplit(':').next().unwrap_or(tool).to_ascii_lowercase();
+    let key = raw.strip_prefix("cortex_step_type_").unwrap_or(&raw);
+    match key {
         "update_focus" => pick_str(obj, &["focus"])
             .map(|s| clamp(s, MAX_LABEL_CHARS))
             .unwrap_or_else(|| "Memfokuskan tugas".into()),
@@ -39,7 +43,12 @@ fn format_tool_action(tool: &str, tool_input: Option<&Value>) -> String {
             .map(|s| clamp(s, MAX_LABEL_CHARS))
             .unwrap_or_else(|| "Memperbarui langkah".into()),
         "read_file" | "read" | "view_file" | "view_file_outline" | "view_code_item" => {
-            with_basename(obj, &["Path", "file_path", "path", "AbsolutePath"], "Membaca", "Membaca file")
+            let (verb, fallback) = if is_post {
+                ("Menganalisa", "Menganalisa file")
+            } else {
+                ("Membaca", "Membaca file")
+            };
+            with_basename(obj, &["Path", "file_path", "path", "AbsolutePath"], verb, fallback)
         }
         "edit_file" | "edit" | "multiedit" | "replace_file_content" | "multi_replace_file_content" => {
             with_basename(obj, &["Path", "file_path", "path", "TargetFile"], "Mengedit", "Mengedit file")
@@ -74,9 +83,11 @@ fn format_tool_action(tool: &str, tool_input: Option<&Value>) -> String {
         "call_mcp_tool" => pick_str(obj, &["ToolName", "tool_name"])
             .map(|t| clamp(&format!("MCP: {t}"), MAX_LABEL_CHARS))
             .unwrap_or_else(|| "Memanggil MCP".into()),
+        "enter_plan_mode" => "Menyusun rencana...".into(),
         "exit_plan_mode" => "Menjalankan rencana".into(),
+        "manage_task" => "Memeriksa tugas latar".into(),
         "ask_question" | "askuserquestion" | "request_user_input" => "Menunggu jawaban".into(),
-        _ => clamp(&format!("Menjalankan {}", humanize_tool(tool)), MAX_LABEL_CHARS),
+        _ => clamp(&format!("Menjalankan {}", humanize_tool(key)), MAX_LABEL_CHARS),
     }
 }
 
@@ -146,47 +157,25 @@ mod tests {
 
     #[test]
     fn formats_antigravity_tools_and_lifecycle_events() {
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("read_file"), Some(&json!({ "Path": "/mnt/d/app/pill-shell.css" }))),
-            "Membaca pill-shell.css"
-        );
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("edit_file"), Some(&json!({ "Path": "D:\\Proyek\\appbar.rs" }))),
-            "Mengedit appbar.rs"
-        );
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("run_command"), Some(&json!({ "toolSummary": "Run unit tests", "CommandLine": "cargo test" }))),
-            "Run unit tests"
-        );
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("update_focus"), Some(&json!({ "focus": "Inspecting live logs" }))),
-            "Inspecting live logs"
-        );
-        assert_eq!(
-            format_agent_activity(
-                "PreToolUse",
-                Some("update_steps"),
-                Some(&json!({ "steps": [{ "title": "Build NSIS", "status": "in_progress" }] }))
-            ),
-            "Build NSIS"
-        );
-        assert_eq!(format_agent_activity("PreInvocation", None, None), "Berpikir...");
-        assert_eq!(format_agent_activity("PostToolUse", None, None), "");
+        assert_eq!(format_agent_activity("PreToolUse", Some("read_file"), Some(&json!({ "Path": "/mnt/d/app/pill-shell.css" })), None), "Membaca pill-shell.css");
+        assert_eq!(format_agent_activity("PreToolUse", Some("default_api:read_file"), Some(&json!({ "Path": "D:\\ui\\UsageDetailTable.tsx" })), None), "Membaca UsageDetailTable.tsx");
+        assert_eq!(format_agent_activity("PostToolUse", Some("read_file"), Some(&json!({ "Path": "D:\\ui\\UsageDetailTable.tsx" })), None), "Menganalisa UsageDetailTable.tsx");
+        assert_eq!(format_agent_activity("PreToolUse", Some("edit_file"), Some(&json!({ "Path": "D:\\Proyek\\appbar.rs" })), None), "Mengedit appbar.rs");
+        assert_eq!(format_agent_activity("PreToolUse", Some("run_command"), Some(&json!({ "toolSummary": "Run unit tests", "CommandLine": "cargo test" })), None), "Run unit tests");
+        assert_eq!(format_agent_activity("PreToolUse", Some("update_focus"), Some(&json!({ "focus": "Inspecting live logs" })), None), "Inspecting live logs");
+        assert_eq!(format_agent_activity("PreToolUse", Some("update_steps"), Some(&json!({ "steps": [{ "title": "Build NSIS", "status": "in_progress" }] })), None), "Build NSIS");
+        assert_eq!(format_agent_activity("PreInvocation", None, None, Some(0)), "Berpikir...");
+        assert_eq!(format_agent_activity("PreInvocation", None, None, Some(1)), "");
+        assert_eq!(format_agent_activity("PreInvocation", None, None, None), "Berpikir...");
+        assert_eq!(format_agent_activity("PostToolUse", None, None, None), "");
+        assert_eq!(format_agent_activity("PreToolUse", Some("enter_plan_mode"), None, None), "Menyusun rencana...");
+        assert_eq!(format_agent_activity("PreToolUse", Some("manage_task"), None, None), "Memeriksa tugas latar");
     }
 
     #[test]
     fn formats_claude_and_cursor_tools() {
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("Read"), Some(&json!({ "file_path": "/src/main.rs" }))),
-            "Membaca main.rs"
-        );
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("Bash"), Some(&json!({ "command": "npm test" }))),
-            "Jalankan npm test"
-        );
-        assert_eq!(
-            format_agent_activity("PreToolUse", Some("Grep"), Some(&json!({ "pattern": "PreInvocation" }))),
-            "Cari PreInvocation"
-        );
+        assert_eq!(format_agent_activity("PreToolUse", Some("Read"), Some(&json!({ "file_path": "/src/main.rs" })), None), "Membaca main.rs");
+        assert_eq!(format_agent_activity("PreToolUse", Some("Bash"), Some(&json!({ "command": "npm test" })), None), "Jalankan npm test");
+        assert_eq!(format_agent_activity("PreToolUse", Some("Grep"), Some(&json!({ "pattern": "PreInvocation" })), None), "Cari PreInvocation");
     }
 }

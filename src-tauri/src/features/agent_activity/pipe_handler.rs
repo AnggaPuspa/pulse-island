@@ -45,6 +45,7 @@ pub fn handle_pipe_json(
     let perm_mode = parsed.get("permission_mode").and_then(Value::as_str).unwrap_or("");
     let fully_idle = parsed.get("fullyIdle").or_else(|| parsed.get("fully_idle")).and_then(Value::as_bool);
     let term_reason = parsed.get("terminationReason").or_else(|| parsed.get("termination_reason")).and_then(Value::as_str);
+    let invocation_num = parsed.get("invocationNum").or_else(|| parsed.get("invocation_num")).and_then(Value::as_u64);
     let is_stop = event_name.eq_ignore_ascii_case("Stop");
     let state_str = if is_stop {
         map_stop_state(fully_idle, term_reason)
@@ -73,7 +74,7 @@ pub fn handle_pipe_json(
     } else if is_stop && fully_idle == Some(false) {
         "Menunggu tugas latar...".into()
     } else {
-        format_agent_activity(&event_name, tool_name, tool_input)
+        format_agent_activity(&event_name, tool_name, tool_input, invocation_num)
     };
 
     if !is_blocking_approval && !is_claude_question {

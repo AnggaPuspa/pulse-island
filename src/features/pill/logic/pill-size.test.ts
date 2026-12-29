@@ -10,7 +10,7 @@ describe("pill size", () => {
   it("matches macOS notch compact and trailing-circle dimensions", () => {
     expect(sizeForPhase("compact", { activityCount: 1 })).toEqual({ width: 236, height: 36 });
     expect(sizeForPhase("compact", { activityCount: 1, primaryKind: "media" })).toEqual({
-      width: 272,
+      width: 296,
       height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 2, primaryKind: "timer" })).toEqual({
@@ -18,7 +18,7 @@ describe("pill size", () => {
       height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 2, primaryKind: "media" })).toEqual({
-      width: 316,
+      width: 340,
       height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 1, timerFinished: true })).toEqual({
@@ -42,11 +42,11 @@ describe("pill size", () => {
       height: 68,
     });
     expect(sizeForPhase("compact", { activityCount: 1, primaryKind: "call" })).toEqual({
-      width: 272,
+      width: 296,
       height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 1, primaryKind: "agent" })).toEqual({
-      width: 272,
+      width: 296,
       height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 1, agentApproval: true })).toEqual({

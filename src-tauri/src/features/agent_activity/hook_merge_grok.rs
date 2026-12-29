@@ -31,7 +31,7 @@ pub fn merge_grok_hooks(existing: &Value, exe_path: &str) -> Value {
         upsert_group(&mut hooks, ev, &marker, json!({ "hooks": [handler.clone()] }));
     }
     for ev in GROK_MATCHER_EVENTS {
-        upsert_group(&mut hooks, ev, &marker, json!({ "matcher": "*", "hooks": [handler.clone()] }));
+        upsert_group(&mut hooks, ev, &marker, json!({ "hooks": [handler.clone()] }));
     }
     let end_handler = json!({ "type": "command", "command": cmd, "timeout": 3 });
     upsert_group(&mut hooks, "SessionEnd", &marker, json!({ "hooks": [end_handler] }));
@@ -65,6 +65,7 @@ pub fn inspect_grok_status(existing: &Value, exe_path: &str) -> &'static str {
     let mut found_any = false;
     let mut has_pre = false;
     let mut has_stop_cancel = false;
+    let mut has_star_matcher = false;
     for (ev, val) in hooks {
         let Some(arr) = val.as_array() else { continue };
         for item in arr {
@@ -72,11 +73,16 @@ pub fn inspect_grok_status(existing: &Value, exe_path: &str) -> &'static str {
             found_any = true;
             if ev == "PreToolUse" { has_pre = true; }
             if ev == "StopCancelled" { has_stop_cancel = true; }
+            if GROK_MATCHER_EVENTS.contains(&ev.as_str())
+                && item.get("matcher").and_then(Value::as_str) == Some("*")
+            {
+                has_star_matcher = true;
+            }
         }
     }
     if !found_any {
         "not-installed"
-    } else if has_pre && has_stop_cancel {
+    } else if has_pre && has_stop_cancel && !has_star_matcher {
         "installed"
     } else {
         "needs-update"
@@ -111,8 +117,12 @@ mod tests {
         let merged = merge_grok_hooks(&existing, exe);
         assert_eq!(inspect_grok_status(&merged, exe), "installed");
         assert_eq!(merged["hooks"]["Stop"].as_array().unwrap().len(), 2);
-        assert_eq!(merged["hooks"]["PreToolUse"][0]["matcher"], "*");
+        assert!(merged["hooks"]["PreToolUse"][0].get("matcher").is_none());
         assert_eq!(merged["hooks"]["SessionEnd"][0]["hooks"][0]["timeout"], 3);
+
+        let mut legacy = merged.clone();
+        legacy["hooks"]["PreToolUse"][0]["matcher"] = json!("*");
+        assert_eq!(inspect_grok_status(&legacy, exe), "needs-update");
 
         let cleaned = remove_grok_hooks(&merged, exe);
         assert_eq!(cleaned["hooks"]["Stop"].as_array().unwrap().len(), 1);

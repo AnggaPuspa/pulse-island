@@ -104,16 +104,25 @@ fn build_pipe_message(tool: &str, stdin: &str) -> serde_json::Value {
     }
     if let Some(v) = parsed.get("fullyIdle").or_else(|| parsed.get("fully_idle")) { msg["fullyIdle"] = v.clone(); }
     if let Some(v) = parsed.get("terminationReason").or_else(|| parsed.get("termination_reason")) { msg["terminationReason"] = v.clone(); }
+    if let Some(v) = parsed.get("invocationNum").or_else(|| parsed.get("invocation_num")) { msg["invocationNum"] = v.clone(); }
+    let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
     if msg.get("tool_name").is_none() {
-        let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
         if let Some(n) = parsed.get("toolName").or_else(|| tc.and_then(|v| v.get("name"))) { msg["tool_name"] = n.clone(); }
     }
     if msg.get("tool_input").is_none() {
-        let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
         let args = tc.and_then(|v| v.get("args").or_else(|| v.get("arguments")).or_else(|| v.get("input")));
-        if let Some(a) = parsed.get("toolInput").or(args) { msg["tool_input"] = a.clone(); }
+        if let Some(a) = parsed.get("toolInput").or(args) { msg["tool_input"] = parse_json_if_str(a); }
+    } else if let Some(existing) = msg.get("tool_input").cloned() {
+        msg["tool_input"] = parse_json_if_str(&existing);
     }
     msg
+}
+
+fn parse_json_if_str(val: &serde_json::Value) -> serde_json::Value {
+    match val {
+        serde_json::Value::String(s) => serde_json::from_str(s).unwrap_or_else(|_| val.clone()),
+        other => other.clone(),
+    }
 }
 
 fn normalize_agent(tool: &str) -> String {
@@ -149,12 +158,7 @@ mod tests {
 
     #[test]
     fn strips_prompt_response_and_assistant_text() {
-        let input = r#"{
-            "session_id": "cc-1", "hook_event_name": "PermissionRequest",
-            "cwd": "D:\\Proyek\\pulse-island", "tool_name": "Bash",
-            "tool_input": { "command": "npm test" },
-            "prompt": "rahasia prompt", "response": "rahasia jawaban", "last_assistant_message": "rahasia pesan"
-        }"#;
+        let input = r#"{"session_id":"cc-1","hook_event_name":"PermissionRequest","cwd":"D:\\Proyek\\pulse-island","tool_name":"Bash","tool_input":{"command":"npm test"},"prompt":"rahasia prompt","response":"rahasia jawaban","last_assistant_message":"rahasia pesan"}"#;
         let msg = build_pipe_message("claude", input);
         assert_eq!(msg["agent"], "claude-code");
         let s = msg.to_string();
@@ -163,27 +167,18 @@ mod tests {
 
     #[test]
     fn reclassifies_cursor_payload_loaded_via_claude_settings() {
-        let input = r#"{
-            "cursor_version": "0.50", "conversation_id": "cur-42",
-            "hook_event_name": "beforeSubmitPrompt",
-            "workspace_roots": ["D:\\Proyek\\Calorify"]
-        }"#;
+        let input = r#"{"cursor_version":"0.50","conversation_id":"cur-42","hook_event_name":"beforeSubmitPrompt","workspace_roots":["D:\\Proyek\\Calorify"]}"#;
         let msg = build_pipe_message("claude-code", input);
-        assert_eq!(msg["agent"], "cursor");
-        assert_eq!(msg["sessionId"], "cur-42");
+        assert_eq!((msg["agent"].as_str(), msg["sessionId"].as_str()), (Some("cursor"), Some("cur-42")));
         assert_eq!(resolve_stdout("cursor", "beforeSubmitPrompt", ""), "{\"continue\":true}");
     }
 
     #[test]
     fn parses_antigravity_camelcase_payload() {
-        let agy_in = r#"{
-            "conversationId": "agy-9", "hookEventName": "PreToolUse",
-            "workspacePaths": ["D:\\Proyek\\pulse-island"], "lastUserInput": "rahasia user",
-            "toolCall": { "name": "run_command", "arguments": { "CommandLine": "npm test" } }
-        }"#;
+        let agy_in = r#"{"conversationId":"agy-9","hookEventName":"PreToolUse","invocationNum":2,"workspacePaths":["D:\\Proyek\\pulse-island"],"lastUserInput":"rahasia user","toolCall":{"name":"run_command","args":"{\"CommandLine\":\"npm test\"}"}}"#;
         let msg = build_pipe_message("antigravity", agy_in);
         assert_eq!((msg["agent"].as_str(), msg["sessionId"].as_str(), msg["tool_name"].as_str()), (Some("antigravity"), Some("agy-9"), Some("run_command")));
-        assert_eq!(msg["tool_input"]["CommandLine"], "npm test");
+        assert_eq!((msg["invocationNum"].as_u64(), msg["tool_input"]["CommandLine"].as_str()), (Some(2), Some("npm test")));
         assert!(!msg.to_string().contains("rahasia user"));
         let direct = build_pipe_message("antigravity", r#"{"toolName":"read_file","toolInput":{"Path":"a.rs"}}"#);
         assert_eq!((direct["tool_name"].as_str(), direct["tool_input"]["Path"].as_str()), (Some("read_file"), Some("a.rs")));

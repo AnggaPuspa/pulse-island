@@ -8,7 +8,7 @@ export const IDLE_WIDTH_PX = 185;
 export const IDLE_HEIGHT_PX = 32;
 
 export const COMPACT_WIDTH_PX = 236;
-export const COMPACT_WIDE_WIDTH_PX = 272;
+export const COMPACT_WIDE_WIDTH_PX = 296;
 export const COMPACT_FINISHED_WIDTH_PX = 372;
 export const COMPACT_FINISHED_HEIGHT_PX = 42;
 export const COMPACT_HEIGHT_PX = 36;
