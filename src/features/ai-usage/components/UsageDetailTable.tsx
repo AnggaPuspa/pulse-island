@@ -1,13 +1,6 @@
 import { AppIcon } from "../../../shared/design/icons/AppIcon";
 import type { AiUsageSnapshot, UsageRange } from "../types";
-import { formatTokens, formatUsd, selectRows, toolBarColor } from "../viewModel";
-
-const APPS: ReadonlyArray<{ id: string; label: string }> = [
-  { id: "claude", label: "Claude" },
-  { id: "codex", label: "Codex" },
-  { id: "cursor", label: "Cursor" },
-  { id: "antigravity", label: "Antigravity" },
-];
+import { activeCards, formatTokens, formatUsd, selectRows, toolBarColor } from "../viewModel";
 
 const RANGES: ReadonlyArray<{ id: UsageRange; label: string }> = [
   { id: "today", label: "Hari ini" },
@@ -29,6 +22,7 @@ interface UsageDetailTableProps {
 }
 
 export function UsageDetailTable(props: UsageDetailTableProps) {
+  const apps = activeCards(props.snapshot.cards).map((c) => ({ id: c.id, label: c.name }));
   const { rows, totals } = selectRows(props.snapshot, props.range, props.byDate, props.enabledApps);
   const rangeLabel = RANGES.find((r) => r.id === props.range)?.label ?? "7 hari";
 
@@ -44,21 +38,23 @@ export function UsageDetailTable(props: UsageDetailTableProps) {
           >
             <AppIcon name="chevron-left" size={16} />
           </button>
-          <div className="pi-usage-pill-group">
-            {APPS.map((app) => {
-              const active = props.enabledApps.includes(app.id);
-              return (
-                <button
-                  key={app.id}
-                  type="button"
-                  className={active ? "pi-usage-pill pi-usage-pill-active" : "pi-usage-pill"}
-                  onClick={() => props.onToggleApp(app.id)}
-                >
-                  {app.label}
-                </button>
-              );
-            })}
-          </div>
+          {apps.length > 1 ? (
+            <div className="pi-usage-pill-group">
+              {apps.map((app) => {
+                const active = props.enabledApps.includes(app.id);
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    className={active ? "pi-usage-pill pi-usage-pill-active" : "pi-usage-pill"}
+                    onClick={() => props.onToggleApp(app.id)}
+                  >
+                    {app.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
         <div className="pi-usage-toolbar-right">

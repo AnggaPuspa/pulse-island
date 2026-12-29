@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AiUsageSnapshot } from "./types";
-import { formatTokens, formatUsd, selectRows } from "./viewModel";
+import type { AiUsageSnapshot, ToolUsageCard } from "./types";
+import { activeCards, formatTokens, formatUsd, selectRows } from "./viewModel";
 
 describe("ai-usage viewModel", () => {
   it("formats compact token counts and USD costs", () => {
@@ -62,5 +62,27 @@ describe("ai-usage viewModel", () => {
     expect(onlyClaude.rows).toHaveLength(1);
     expect(onlyClaude.totals.total).toBe(2000);
     expect(onlyClaude.totals.costUsd).toBe(1.25);
+  });
+
+  it("keeps only cards with live quota or non-zero usage tokens", () => {
+    const base = { plan: "Pro", detected: true, todayCost: 0, weekCost: 0, monthCost: 0 };
+    const cards: ToolUsageCard[] = [
+      {
+        ...base, id: "claude", name: "Claude", quotaSource: "Lokal",
+        todayTokens: 0, weekTokens: 0, monthTokens: 0,
+        windows: [{ label: "5 jam", usedPct: 0, tokens: 0, resetLabel: "—", isLiveQuota: false }],
+      },
+      {
+        ...base, id: "codex", name: "Codex", quotaSource: "Live",
+        todayTokens: 0, weekTokens: 0, monthTokens: 0,
+        windows: [{ label: "5 jam", usedPct: 22, tokens: 0, resetLabel: "dlm 3j", isLiveQuota: true }],
+      },
+      {
+        ...base, id: "antigravity", name: "Antigravity", quotaSource: "Lokal",
+        todayTokens: 283_000, weekTokens: 283_000, monthTokens: 283_000,
+        windows: [{ label: "Gemini mingguan", usedPct: 0, tokens: 283_000, resetLabel: "dlm 6h", isLiveQuota: false }],
+      },
+    ];
+    expect(activeCards(cards).map((c) => c.id)).toEqual(["codex", "antigravity"]);
   });
 });

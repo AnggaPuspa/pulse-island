@@ -1,4 +1,15 @@
-import type { AiUsageSnapshot, UsageRange, UsageRow } from "./types";
+import type { AiUsageSnapshot, ToolUsageCard, UsageRange, UsageRow } from "./types";
+
+export function activeCards(cards: readonly ToolUsageCard[]): ToolUsageCard[] {
+  return cards.filter(
+    (card) =>
+      card.quotaSource === "Live"
+      || card.todayTokens > 0
+      || card.weekTokens > 0
+      || card.monthTokens > 0
+      || card.windows.some((w) => w.isLiveQuota || w.tokens > 0),
+  );
+}
 
 export interface UsageTotals {
   input: number;

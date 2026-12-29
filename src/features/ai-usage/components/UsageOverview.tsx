@@ -1,7 +1,7 @@
 import { AppIcon } from "../../../shared/design/icons/AppIcon";
 import { Heading } from "../../../shared/design/typography/Heading";
 import type { AiUsageSnapshot, UsageRange } from "../types";
-import { formatTokens, formatUsd, toolBarColor } from "../viewModel";
+import { activeCards, formatTokens, formatUsd, toolBarColor } from "../viewModel";
 
 interface UsageOverviewProps {
   snapshot: AiUsageSnapshot;
@@ -11,19 +11,24 @@ interface UsageOverviewProps {
 }
 
 export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: UsageOverviewProps) {
+  const cards = activeCards(snapshot.cards);
+  const gridClass = cards.length <= 2 ? "pi-usage-grid pi-usage-grid-wide" : "pi-usage-grid";
+
   return (
     <div className="pi-usage-shell">
       <div className="pi-tab-header">
         <Heading>Penggunaan AI</Heading>
         <div className="pi-usage-head-actions">
-          <button
-            type="button"
-            className="pi-chip-mini"
-            onClick={() => onOpenDetail(null, "7d")}
-          >
-            <AppIcon name="bar-chart-2" size={14} />
-            <span>Tabel detail</span>
-          </button>
+          {cards.length > 0 ? (
+            <button
+              type="button"
+              className="pi-chip-mini"
+              onClick={() => onOpenDetail(null, "7d")}
+            >
+              <AppIcon name="bar-chart-2" size={14} />
+              <span>Tabel detail</span>
+            </button>
+          ) : null}
           <button
             type="button"
             className="pi-icon-mini"
@@ -37,16 +42,31 @@ export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: Us
         </div>
       </div>
 
-      {snapshot.cards.length === 0 ? (
-        <div className="pi-usage-empty">
-          <span className="pi-caption pi-text-tertiary">
-            {loading ? "Membaca log lokal..." : "Belum ada data penggunaan lokal."}
+      {cards.length === 0 ? (
+        <div className="pi-usage-empty" role="status">
+          <span className="pi-label-strong">
+            {loading ? "Membaca data penggunaan..." : "Belum ada data penggunaan AI"}
           </span>
+          <span className="pi-caption pi-text-tertiary">
+            {loading
+              ? "Memeriksa sesi lokal dan kuota aktif."
+              : "Data muncul otomatis dari sesi lokal atau kuota aktif."}
+          </span>
+          {!loading ? (
+            <button type="button" className="pi-chip-mini" onClick={onRefresh}>
+              Segarkan
+            </button>
+          ) : null}
         </div>
       ) : (
-        <div className="pi-usage-grid">
-          {snapshot.cards.map((card) => {
+        <div
+          className={gridClass}
+          style={{ gridTemplateColumns: `repeat(${cards.length}, minmax(0, 1fr))` }}
+        >
+          {cards.map((card) => {
             const color = toolBarColor(card.id);
+            const activeWins = card.windows.filter((w) => w.isLiveQuota || w.tokens > 0);
+            const windows = activeWins.length > 0 ? activeWins : card.windows;
             return (
               <div key={card.id} className="pi-usage-col">
                 <div className="pi-usage-col-head">
@@ -62,7 +82,7 @@ export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: Us
                 </div>
 
                 <div className="pi-usage-windows">
-                  {card.windows.map((win) => (
+                  {windows.map((win) => (
                     <div key={win.label} className="pi-usage-win">
                       <span className="pi-caption pi-text-tertiary pi-ellipsis">{win.label}</span>
                       <div className="pi-usage-win-stats pi-tabular">
@@ -88,7 +108,7 @@ export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: Us
                               : win.tokens > 0
                                 ? "100%"
                                 : "0%",
-                            opacity: win.isLiveQuota ? 1 : 0.35,
+                            opacity: win.isLiveQuota ? 1 : 0.45,
                             background: color,
                           }}
                         />
