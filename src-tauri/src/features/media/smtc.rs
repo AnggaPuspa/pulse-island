@@ -47,17 +47,41 @@ fn read_snapshot_inner() -> AppResult<MediaSnapshot> {
         let timeline = session.GetTimelineProperties().map_err(win_err)?;
         let playing = playback.PlaybackStatus().map_err(win_err)?
             == windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
-        let duration_ms = ticks_to_ms(timeline.EndTime().map_err(win_err)?.Duration)
-            .saturating_sub(ticks_to_ms(timeline.StartTime().map_err(win_err)?.Duration));
+        let start_ms = ticks_to_ms(timeline.StartTime().map_err(win_err)?.Duration);
+        let end_ms = ticks_to_ms(timeline.EndTime().map_err(win_err)?.Duration);
+        let duration_ms = end_ms.saturating_sub(start_ms);
+        let raw_pos_ms = ticks_to_ms(timeline.Position().map_err(win_err)?.Duration)
+            .saturating_sub(start_ms);
+        let last_updated_ticks = timeline
+            .LastUpdatedTime()
+            .map(|dt| dt.UniversalTime)
+            .unwrap_or(0);
+        let playback_rate = playback
+            .PlaybackRate()
+            .ok()
+            .and_then(|r| r.Value().ok())
+            .filter(|r| *r > 0.0 && r.is_finite())
+            .unwrap_or(1.0);
         let title = props.Title().map(|value| value.to_string()).unwrap_or_default();
         let artist = props.Artist().map(|value| value.to_string()).unwrap_or_default();
+        let track_key = format!("{title}|{artist}");
+        let (position_ms, position_updated_at_ms) = super::timeline::resolve_timeline_anchor(
+            &track_key,
+            playing,
+            raw_pos_ms,
+            duration_ms,
+            last_updated_ticks,
+            super::timeline::now_unix_ms(),
+        );
         Ok(MediaSnapshot {
             cover_data_url: crate::features::media::cover_cache::cover_for_track(&title, &artist, || read_cover(&props)),
             title,
             artist,
             playing,
-            position_ms: ticks_to_ms(timeline.Position().map_err(win_err)?.Duration),
+            position_ms,
             duration_ms,
+            playback_rate,
+            position_updated_at_ms,
             has_session: true,
         })
     })

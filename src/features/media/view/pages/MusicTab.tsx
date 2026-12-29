@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import { IconButton } from "../../../../shared/design/components/icon-button/IconButton";
 import { AppIcon } from "../../../../shared/design/icons/AppIcon";
 import { BodyText } from "../../../../shared/design/typography/BodyText";
 import { Heading } from "../../../../shared/design/typography/Heading";
-import type { MediaSnapshot } from "../../logic/media-types";
+import { estimateMediaPositionMs, type MediaSnapshot } from "../../logic/media-types";
 
 interface MusicTabProps {
   media: MediaSnapshot;
@@ -12,6 +13,16 @@ interface MusicTabProps {
 }
 
 export function MusicTab({ media, onPrev, onToggle, onNext }: MusicTabProps) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const shouldTick = media.hasSession && media.playing && media.durationMs > 0;
+
+  useEffect(() => {
+    if (!shouldTick) return undefined;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [shouldTick, media.positionMs, media.positionUpdatedAtMs, media.playbackRate]);
+
   if (!media.hasSession) {
     return (
       <section className="pi-tab pi-tab-centered">
@@ -21,7 +32,8 @@ export function MusicTab({ media, onPrev, onToggle, onNext }: MusicTabProps) {
     );
   }
   const hasDuration = media.durationMs > 0;
-  const progress = hasDuration ? Math.min(100, (media.positionMs / media.durationMs) * 100) : 0;
+  const positionMs = estimateMediaPositionMs(media, nowMs);
+  const progress = hasDuration ? Math.min(100, (positionMs / media.durationMs) * 100) : 0;
   const trackKey = `${media.title}|${media.artist}`;
   return (
     <section className="pi-tab">
@@ -44,7 +56,7 @@ export function MusicTab({ media, onPrev, onToggle, onNext }: MusicTabProps) {
                 <span style={{ width: `${progress}%` }} />
               </div>
               <div className="pi-music-times pi-tabular">
-                <span>{formatClock(media.positionMs)}</span>
+                <span>{formatClock(positionMs)}</span>
                 <span>{formatClock(media.durationMs)}</span>
               </div>
             </div>
