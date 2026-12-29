@@ -41,10 +41,25 @@ impl SessionStore {
         let key = format!("{}:{}", event.agent, event.session_id);
         let mut sessions = self.inner.lock().expect("session store");
         if event.status == "closed" {
-            sessions.retain(|item| item.key != key);
+            sessions.retain(|item| {
+                item.key != key && !is_shared_cursor_claude(item, &event.agent, &event.session_id)
+            });
             return;
         }
-        if let Some(existing) = sessions.iter_mut().find(|item| item.key == key) {
+        let existing_idx = sessions
+            .iter()
+            .position(|item| item.key == key)
+            .or_else(|| {
+                sessions
+                    .iter()
+                    .position(|item| is_shared_cursor_claude(item, &event.agent, &event.session_id))
+            });
+        if let Some(idx) = existing_idx {
+            let existing = &mut sessions[idx];
+            if is_shared_cursor_claude(existing, &event.agent, &event.session_id) {
+                existing.agent = "cursor".into();
+                existing.key = format!("cursor:{}", event.session_id);
+            }
             existing.status = event.status;
             existing.summary = event.summary;
             existing.project = event.project;
@@ -94,9 +109,57 @@ impl SessionStore {
     }
 }
 
+fn is_shared_cursor_claude(existing: &AgentSession, incoming_agent: &str, session_id: &str) -> bool {
+    if session_id == "unknown-session" || existing.session_id != session_id {
+        return false;
+    }
+    matches!(
+        (existing.agent.as_str(), incoming_agent),
+        ("cursor", "claude-code") | ("claude-code", "cursor")
+    )
+}
+
 pub fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis() as i64)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SessionStore;
+    use crate::features::agent_activity::event_reader::AgentEvent;
+
+    fn ev(agent: &str, sid: &str, status: &str) -> AgentEvent {
+        AgentEvent {
+            agent: agent.into(),
+            session_id: sid.into(),
+            project: "Calorify".into(),
+            status: status.into(),
+            summary: "git status".into(),
+        }
+    }
+
+    #[test]
+    fn merges_shared_session_between_cursor_and_claude_code() {
+        let store = SessionStore::new();
+        store.apply(ev("claude-code", "shared-1", "working"));
+        store.apply(ev("cursor", "shared-1", "working"));
+        let snap = store.snapshot();
+        assert_eq!(snap.len(), 1);
+        assert_eq!(snap[0].agent, "cursor");
+        assert_eq!(snap[0].key, "cursor:shared-1");
+
+        store.apply(ev("claude-code", "shared-1", "closed"));
+        assert!(store.snapshot().is_empty());
+    }
+
+    #[test]
+    fn keeps_distinct_sessions_separate() {
+        let store = SessionStore::new();
+        store.apply(ev("claude-code", "cc-10", "working"));
+        store.apply(ev("cursor", "cur-20", "working"));
+        assert_eq!(store.snapshot().len(), 2);
+    }
 }

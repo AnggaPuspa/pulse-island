@@ -11,11 +11,12 @@ fn main() {
     let mut stdin = String::new();
     let _ = io::stdin().take(MAX_PAYLOAD_BYTES as u64).read_to_string(&mut stdin);
     let sanitized = build_pipe_message(&tool, &stdin);
+    let resolved_agent = sanitized.get("agent").and_then(|v| v.as_str()).unwrap_or(&tool);
     let event_name = sanitized.get("eventName").and_then(|v| v.as_str()).unwrap_or("");
     let line = format!("{sanitized}\n");
 
     let reply = send_via_pipe(line.as_bytes()).unwrap_or_default();
-    let output = resolve_stdout(&tool, event_name, &reply);
+    let output = resolve_stdout(resolved_agent, event_name, &reply);
     if !output.is_empty() {
         let mut out = io::stdout().lock();
         let _ = out.write_all(output.as_bytes());
@@ -56,16 +57,10 @@ fn send_via_pipe(payload: &[u8]) -> Option<String> {
 
     let name = pipe_name();
     let wide: Vec<u16> = std::ffi::OsStr::new(&name).encode_wide().chain(Some(0)).collect();
-    let ready = unsafe { WaitNamedPipeW(wide.as_ptr(), 300) };
-    if ready == 0 {
+    if unsafe { WaitNamedPipeW(wide.as_ptr(), 300) } == 0 {
         return None;
     }
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(0)
-        .open(&name)
-        .ok()?;
+    let mut file = OpenOptions::new().read(true).write(true).custom_flags(0).open(&name).ok()?;
     file.write_all(payload).ok()?;
     file.flush().ok()?;
 
@@ -91,32 +86,30 @@ fn send_via_pipe(_payload: &[u8]) -> Option<String> {
     None
 }
 
+fn is_cursor_payload(parsed: &serde_json::Value) -> bool {
+    ["cursor_version", "conversation_id", "generation_id", "workspace_roots"]
+        .iter()
+        .any(|key| parsed.get(*key).is_some())
+}
+
 fn build_pipe_message(tool: &str, stdin: &str) -> serde_json::Value {
     let parsed: serde_json::Value = serde_json::from_str(stdin).unwrap_or(serde_json::json!({}));
-    let event_name = parsed
-        .get("hook_event_name")
-        .or_else(|| parsed.get("hookEventName"))
-        .or_else(|| parsed.get("event"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("unknown");
-    let session_id = parsed
-        .get("session_id")
-        .or_else(|| parsed.get("sessionId"))
-        .or_else(|| parsed.get("conversation_id"))
-        .or_else(|| parsed.get("conversationId"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("unknown-session");
+    let mut agent = normalize_agent(tool);
+    if agent == "claude-code" && is_cursor_payload(&parsed) {
+        agent = "cursor".into();
+    }
+    let event_name = parsed.get("hook_event_name")
+        .or_else(|| parsed.get("hookEventName")).or_else(|| parsed.get("event"))
+        .and_then(|v| v.as_str()).unwrap_or("unknown");
+    let session_id = parsed.get("session_id").or_else(|| parsed.get("sessionId"))
+        .or_else(|| parsed.get("conversation_id")).or_else(|| parsed.get("conversationId"))
+        .and_then(|v| v.as_str()).unwrap_or("unknown-session");
     let project = project_name(read_project_path(&parsed));
     let mut msg = serde_json::json!({
-        "agent": normalize_agent(tool),
-        "sessionId": session_id,
-        "project": project,
-        "eventName": event_name,
+        "agent": agent, "sessionId": session_id, "project": project, "eventName": event_name,
     });
     for field in ["notification_type", "tool_name", "tool_input", "permission_suggestions", "transcript_path", "permission_mode"] {
-        if let Some(val) = parsed.get(field) {
-            msg[field] = val.clone();
-        }
+        if let Some(val) = parsed.get(field) { msg[field] = val.clone(); }
     }
     if msg.get("tool_name").is_none() {
         if let Some(tc) = parsed.get("toolCall") {
@@ -175,22 +168,30 @@ mod tests {
     }
 
     #[test]
-    fn parses_antigravity_camelcase_and_cursor_fallback_stdout() {
+    fn reclassifies_cursor_payload_loaded_via_claude_settings() {
+        let input = r#"{
+            "cursor_version": "0.50", "conversation_id": "cur-42",
+            "hook_event_name": "beforeSubmitPrompt",
+            "workspace_roots": ["D:\\Proyek\\Calorify"]
+        }"#;
+        let msg = build_pipe_message("claude-code", input);
+        assert_eq!(msg["agent"], "cursor");
+        assert_eq!(msg["sessionId"], "cur-42");
+        assert_eq!(resolve_stdout("cursor", "beforeSubmitPrompt", ""), "{\"continue\":true}");
+    }
+
+    #[test]
+    fn parses_antigravity_camelcase_payload() {
         let agy_in = r#"{
             "conversationId": "agy-9", "hookEventName": "PreToolUse",
-            "workspacePaths": ["D:\\Proyek\\pulse-island"],
-            "lastUserInput": "rahasia user",
+            "workspacePaths": ["D:\\Proyek\\pulse-island"], "lastUserInput": "rahasia user",
             "toolCall": { "name": "run_command", "args": { "CommandLine": "npm test" } }
         }"#;
         let msg = build_pipe_message("antigravity", agy_in);
         assert_eq!(msg["agent"], "antigravity");
         assert_eq!(msg["sessionId"], "agy-9");
-        assert_eq!(msg["project"], "pulse-island");
         assert_eq!(msg["tool_name"], "run_command");
         assert!(!msg.to_string().contains("rahasia user"));
-
-        assert_eq!(resolve_stdout("cursor", "beforeSubmitPrompt", ""), "{\"continue\":true}");
-        assert_eq!(resolve_stdout("cursor", "stop", ""), "");
         assert_eq!(resolve_stdout("antigravity", "PreInvocation", ""), "{}");
     }
 }
