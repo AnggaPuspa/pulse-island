@@ -38,8 +38,9 @@ impl NoticesController {
                 existing.body = item.body;
                 existing.received_at = item.received_at;
                 existing.otp = item.otp;
+                existing.kind = item.kind.clone();
                 existing.icon_png = item.icon_png.or_else(|| existing.icon_png.clone());
-                is_new = false;
+                is_new = item.kind == "call";
             } else {
                 guard.items.insert(0, item);
                 guard.items.truncate(settings.notices.history_limit.max(20));
@@ -147,6 +148,7 @@ impl NoticesController {
             read: is_timer,
             otp: None,
             source: source.into(),
+            kind: "general".into(),
             missed: false,
         };
         if let Ok(mut guard) = self.inner.lock() {

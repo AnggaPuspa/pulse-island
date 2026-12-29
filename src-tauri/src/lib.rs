@@ -125,6 +125,7 @@ fn register_commands(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<taur
         features::planner::commands::planner_collapsed,
         features::planner::commands::planner_reminder_action,
         features::notices::commands::notices_get_access,
+        features::notices::commands::notices_live_call,
         features::notices::commands::notices_request_access,
         features::notices::commands::notices_list,
         features::notices::commands::notices_mark_read,

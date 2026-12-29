@@ -22,7 +22,7 @@ export type PanelTab =
 
 export type PillTrigger = "hover" | "click";
 
-export type CompactActivityKind = "service" | "agent" | "timer" | "notice" | "media" | "planner" | "monitor";
+export type CompactActivityKind = "service" | "call" | "agent" | "timer" | "notice" | "media" | "planner" | "monitor";
 
 export type CompactActivityStatus =
   | "running"

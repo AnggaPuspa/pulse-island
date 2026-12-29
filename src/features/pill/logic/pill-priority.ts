@@ -3,12 +3,13 @@ import type { CompactActivity, CompactActivityKind } from "./pill-types";
 
 const PRIORITY: Record<CompactActivityKind, number> = {
   service: 1,
-  agent: 2,
-  timer: 3,
-  notice: 4,
-  media: 5,
-  planner: 6,
-  monitor: 7,
+  call: 2,
+  agent: 3,
+  timer: 4,
+  notice: 5,
+  media: 6,
+  planner: 7,
+  monitor: 8,
 };
 
 export function pickCompactActivities(

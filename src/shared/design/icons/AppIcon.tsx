@@ -25,9 +25,13 @@ import {
   HardDrive,
   House,
   Image,
+  Mic,
   Music,
   NotebookPen,
   Pause,
+  Phone,
+  PhoneIncoming,
+  PhoneOff,
   Play,
   Plus,
   RotateCcw,
@@ -83,6 +87,10 @@ const ICON_MAP = {
   file: File,
   "file-text": FileText,
   image: Image,
+  mic: Mic,
+  phone: Phone,
+  "phone-incoming": PhoneIncoming,
+  "phone-off": PhoneOff,
 } satisfies Record<string, LucideIcon>;
 
 export type AppIconName = keyof typeof ICON_MAP;

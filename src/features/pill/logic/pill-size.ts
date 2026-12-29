@@ -2,6 +2,8 @@ import {
   CAPSULE_GAP_PX,
   COMPACT_APPROVAL_HEIGHT_PX,
   COMPACT_APPROVAL_WIDTH_PX,
+  COMPACT_CALL_HEIGHT_PX,
+  COMPACT_CALL_WIDTH_PX,
   COMPACT_FINISHED_HEIGHT_PX,
   COMPACT_FINISHED_WIDTH_PX,
   COMPACT_HEIGHT_PX,
@@ -47,6 +49,7 @@ export interface PillSizeContext {
   primaryKind?: CompactActivityKind;
   timerFinished?: boolean;
   noticeToast?: boolean;
+  incomingCall?: boolean;
   agentApproval?: boolean;
   plannerReminder?: boolean;
   noteDraft?: string;
@@ -77,6 +80,9 @@ function compactSize(context: PillSizeContext): PillSize {
   if (context.agentApproval || context.plannerReminder) {
     return { width: COMPACT_APPROVAL_WIDTH_PX, height: COMPACT_APPROVAL_HEIGHT_PX };
   }
+  if (context.incomingCall) {
+    return { width: COMPACT_CALL_WIDTH_PX, height: COMPACT_CALL_HEIGHT_PX };
+  }
   if (context.noticeToast) {
     return { width: COMPACT_TOAST_WIDTH_PX, height: COMPACT_TOAST_HEIGHT_PX };
   }
@@ -87,6 +93,7 @@ function compactSize(context: PillSizeContext): PillSize {
   }
   const wide =
     context.primaryKind === "media"
+    || context.primaryKind === "call"
     || context.primaryKind === "planner"
     || context.primaryKind === "service";
   const baseWidth = wide ? COMPACT_WIDE_WIDTH_PX : COMPACT_WIDTH_PX;

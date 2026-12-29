@@ -1,9 +1,12 @@
 pub mod apps;
+pub mod classify;
 pub mod commands;
 pub mod event_log;
 pub mod event_log_parse;
 pub mod history;
 pub mod listener;
+pub mod mic_parse;
+pub mod mic_watch;
 pub mod model;
 pub mod ops;
 pub mod otp;
@@ -28,6 +31,7 @@ pub(super) struct InnerState {
 pub struct NoticesController {
     pub(super) inner: Mutex<InnerState>,
     pub(super) icons: AppIconCache,
+    pub(super) mic: mic_watch::MicWatcher,
     running: AtomicBool,
 }
 
@@ -43,6 +47,7 @@ impl NoticesController {
                 sub: None,
             }),
             icons: AppIconCache::new(),
+            mic: mic_watch::MicWatcher::new(),
             running: AtomicBool::new(false),
         }
     }
@@ -68,6 +73,7 @@ impl NoticesController {
             return;
         }
         self.reconcile(&app, false);
+        self.mic.start(app.clone());
         #[cfg(windows)]
         self.attach_push_log(app.clone());
         self.register_resume_hook(app);
@@ -117,6 +123,7 @@ impl NoticesController {
 
     pub fn stop(&self) {
         self.running.store(false, Ordering::SeqCst);
+        self.mic.stop();
         #[cfg(windows)]
         if let Ok(mut guard) = self.inner.lock() {
             guard.sub = None;
@@ -168,6 +175,7 @@ impl NoticesController {
                 self.emit_changed(app);
             }
             NoticeEvent::Cleared(win_id) => {
+                let _ = app.emit("notices://cleared", win_id);
                 if self.remove_by_windows_id(win_id, &settings) {
                     self.emit_changed(app);
                 }

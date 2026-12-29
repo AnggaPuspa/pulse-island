@@ -1,5 +1,9 @@
 use serde::{Deserialize, Serialize};
 
+fn default_notice_kind() -> String {
+    "general".into()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NoticeItem {
@@ -17,6 +21,8 @@ pub struct NoticeItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub otp: Option<String>,
     pub source: String,
+    #[serde(default = "default_notice_kind")]
+    pub kind: String,
     #[serde(default)]
     pub missed: bool,
 }

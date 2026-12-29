@@ -6,6 +6,7 @@ import "./shared/design/tokens/tokens.css";
 import "./shared/design/components/typography.css";
 import "./shared/design/components/controls.css";
 import "./app/pill-shell.css";
+import "./app/pill-toast.css";
 import "./app/pill-dock.css";
 import "./app/panel-modules.css";
 import "./app/panel-home.css";

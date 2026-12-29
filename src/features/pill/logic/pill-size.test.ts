@@ -34,8 +34,16 @@ describe("pill size", () => {
       height: 60,
     });
     expect(sizeForPhase("compact", { activityCount: 1, noticeToast: true })).toEqual({
-      width: 372,
-      height: 48,
+      width: 412,
+      height: 66,
+    });
+    expect(sizeForPhase("compact", { activityCount: 1, incomingCall: true })).toEqual({
+      width: 420,
+      height: 68,
+    });
+    expect(sizeForPhase("compact", { activityCount: 1, primaryKind: "call" })).toEqual({
+      width: 272,
+      height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 1, agentApproval: true })).toEqual({
       width: 420,

@@ -4,8 +4,9 @@ import type { PendingRequest } from "../../../agent-activity/logic/agent-types";
 import type { NoticeItem } from "../../../notices/types";
 import type { PlannerReminderNotice, ReminderAction } from "../../../planner/types";
 import type { CompactActivity, PanelTab } from "../../logic/pill-types";
-import { CompactApprovalBar, CompactNoticeToast, CompactReminderBar } from "./PillCompactOverlays";
+import { CompactApprovalBar, CompactReminderBar } from "./PillCompactOverlays";
 import { ActivityTrailing, ActivityVisual } from "./PillCompactVisuals";
+import { CompactIncomingCallCard, CompactRichToast } from "./PillNoticeOverlays";
 
 interface PillCompactProps {
   activities: CompactActivity[];
@@ -15,6 +16,11 @@ interface PillCompactProps {
   pendingApproval?: { agent: string; request: PendingRequest } | null;
   plannerReminder?: PlannerReminderNotice | null;
   onDismissToast?: () => void;
+  onToastHover?: (hovered: boolean) => void;
+  onCopyOtp?: (id: string) => void;
+  onOpenNoticeApp?: (appId: string) => void;
+  onMarkNoticeRead?: (id: string) => void;
+  onRemoveNotice?: (id: string) => void;
   onReminderAction?: (action: ReminderAction) => void;
   onOpenTab?: (tab: PanelTab) => void;
   onAgentAnswer?: (id: string, key: string) => void;
@@ -44,15 +50,29 @@ export function PillCompact(props: PillCompactProps) {
     );
   }
   if (props.activeToast) {
+    const item = props.activeToast;
+    const showIcon = props.showNoticeAppIcon ?? true;
+    const dismiss = () => props.onDismissToast?.();
+    if (item.kind === "call") {
+      return (
+        <CompactIncomingCallCard
+          item={item}
+          showAppIcon={showIcon}
+          onOpenApp={() => { if (item.appId) props.onOpenNoticeApp?.(item.appId); dismiss(); }}
+          onDecline={() => { props.onRemoveNotice?.(item.id); dismiss(); }}
+        />
+      );
+    }
     return (
-      <CompactNoticeToast
-        item={props.activeToast}
-        showAppIcon={props.showNoticeAppIcon ?? true}
-        onOpen={() => {
-          props.onDismissToast?.();
-          props.onOpenTab?.("notices");
-        }}
-        onDismiss={() => props.onDismissToast?.()}
+      <CompactRichToast
+        item={item}
+        showAppIcon={showIcon}
+        onOpen={() => { dismiss(); props.onOpenTab?.("notices"); }}
+        onDismiss={dismiss}
+        onHoverChange={props.onToastHover}
+        onCopyOtp={props.onCopyOtp}
+        onOpenApp={props.onOpenNoticeApp}
+        onMarkRead={props.onMarkNoticeRead}
       />
     );
   }

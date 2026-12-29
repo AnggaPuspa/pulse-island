@@ -20,6 +20,7 @@ interface PillViewModelInput {
   doNotDisturb: boolean;
   activities: CompactActivity[];
   noticeToast?: boolean;
+  incomingCall?: boolean;
   agentApproval?: boolean;
   plannerReminder?: boolean;
   noteDraft?: string;
@@ -50,6 +51,7 @@ export function usePillViewModel(input: PillViewModelInput) {
     primaryKind: activities[0]?.kind,
     timerFinished,
     noticeToast: input.noticeToast,
+    incomingCall: input.incomingCall,
     agentApproval: input.agentApproval,
     plannerReminder: input.plannerReminder,
     noteDraft: input.noteDraft,

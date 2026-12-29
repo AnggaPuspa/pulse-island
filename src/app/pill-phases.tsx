@@ -48,6 +48,11 @@ function CompactPhase({ model, pill, notices, planner, agentsAdmin }: PillShellP
       pendingApproval={pendingApproval}
       plannerReminder={planner.reminder}
       onDismissToast={notices.dismissToast}
+      onToastHover={notices.setToastHovered}
+      onCopyOtp={(id) => void notices.copyOtp(id)}
+      onOpenNoticeApp={(appId) => void notices.openApp(appId)}
+      onMarkNoticeRead={(id) => void notices.markRead([id])}
+      onRemoveNotice={(id) => void notices.remove(id)}
       onReminderAction={(action) => {
         void planner.handleReminder(action);
         if (action === "view") pill.onSelectTab("planner");

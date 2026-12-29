@@ -20,6 +20,15 @@ export function ActivityVisual({
       <AppIcon name="music" size={16} />
     );
   }
+  if (activity.kind === "call") {
+    return (
+      <span className="pi-live-call-lead">
+        <span className="pi-live-call-dot" aria-hidden="true" />
+        <AppIcon name="phone" size={14} className="pi-color-done" />
+        <span className="pi-compact-text pi-ellipsis">{activity.leftLabel}</span>
+      </span>
+    );
+  }
   if (activity.kind === "agent") {
     if (activity.status === "warning") return <AppIcon name="alert-triangle" size={16} className="pi-color-warning" />;
     if (activity.status === "done") return <AppIcon name="check-circle" size={16} className="pi-color-done" />;
@@ -71,6 +80,9 @@ export function ActivityTrailing({ activity }: { activity: CompactActivity }) {
         <span className="pi-compact-text">{activity.rightLabel}</span>
       </span>
     );
+  }
+  if (activity.kind === "call") {
+    return <span className="pi-compact-text pi-tabular pi-color-done">{activity.rightLabel}</span>;
   }
   const tabular =
     activity.kind === "timer"

@@ -150,20 +150,10 @@ fn convert_notification(
         .map(|dt| filetime_100ns_to_unix_ms(dt.UniversalTime))
         .unwrap_or_else(now_ms);
     let otp = extract_otp(&title, &body);
-
+    let kind = super::classify::classify_notice_kind(&app_id, &app_name, &title, &body);
     Some(NoticeItem {
-        id: format!("win-{windows_id}"),
-        windows_id: Some(windows_id),
-        app_id,
-        app_name,
-        icon_png,
-        title,
-        body,
-        received_at,
-        read: false,
-        otp,
-        source: "windows".into(),
-        missed,
+        id: format!("win-{windows_id}"), windows_id: Some(windows_id), app_id, app_name,
+        icon_png, title, body, received_at, read: false, otp, source: "windows".into(), kind, missed,
     })
 }
 

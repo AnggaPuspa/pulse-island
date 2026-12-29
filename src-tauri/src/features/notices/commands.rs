@@ -12,6 +12,11 @@ pub fn notices_get_access(state: State<AppState>) -> NoticeAccessInfo {
 }
 
 #[tauri::command]
+pub fn notices_live_call(state: State<AppState>) -> super::mic_parse::LiveCallSnapshot {
+    state.notices.mic.snapshot()
+}
+
+#[tauri::command]
 pub fn notices_request_access(app: AppHandle, state: State<AppState>) -> Result<NoticeAccessInfo, String> {
     let (tx, rx) = std::sync::mpsc::channel();
     app.run_on_main_thread(move || {
@@ -116,7 +121,7 @@ pub fn notices_open_app(app_id: String) -> Result<(), String> {
     if trimmed.is_empty()
         || !trimmed
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '!' | '\\'))
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '!' | '\\' | '{' | '}'))
     {
         return Err("ID aplikasi tidak valid.".into());
     }

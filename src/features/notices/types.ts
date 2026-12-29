@@ -1,3 +1,5 @@
+export type NoticeKind = "call" | "message" | "general";
+
 export interface NoticeItem {
   id: string;
   windowsId?: number;
@@ -10,7 +12,16 @@ export interface NoticeItem {
   read: boolean;
   otp?: string;
   source: "windows" | "agent" | "planner" | "timer";
+  kind?: NoticeKind;
   missed?: boolean;
+}
+
+export interface LiveCallSnapshot {
+  active: boolean;
+  appName: string;
+  appKey: string;
+  startedAtMs: number;
+  isCallApp: boolean;
 }
 
 export interface NoticeAccessInfo {
@@ -31,5 +42,15 @@ export function emptyNoticesSnapshot(): NoticesSnapshot {
     items: [],
     unreadCount: 0,
     access: { status: "unspecified", livePush: false, mode: "on-open" },
+  };
+}
+
+export function emptyLiveCall(): LiveCallSnapshot {
+  return {
+    active: false,
+    appName: "",
+    appKey: "",
+    startedAtMs: 0,
+    isCallApp: false,
   };
 }
