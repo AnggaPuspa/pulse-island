@@ -78,7 +78,7 @@ export function PulseIslandApp() {
     plannerReminder: Boolean(planner.reminder),
     noteDraft,
     queueCount: model.queueCount,
-    hasRoutines: model.settings.modules.routines,
+    hasRoutines: model.settings.modules.planner || model.settings.modules.routines,
   });
 
   useEffect(() => {

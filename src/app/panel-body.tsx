@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { invokeCommand } from "../shared/tauri/invoke-command";
 import { dragShelfFile } from "./drag-shelf-file";
 import type { useAgentsAdmin } from "../features/agent-activity/hooks/use-agents";
+import { summarizeHomeAgents } from "../features/agent-activity/logic/agent-session-store";
 import { AgentTab } from "../features/agent-activity/view/pages/AgentTab";
 import { AiUsageTab } from "../features/ai-usage/components/AiUsageTab";
 import { ClipboardTab } from "../features/clipboard/view/pages/ClipboardTab";
@@ -47,7 +48,9 @@ interface PanelBodyProps {
 
 export function PanelBody(props: PanelBodyProps) {
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
-  if (props.tab === "home") return <HomePanel model={props.model} onSelectTab={props.onSelectTab} />;
+  if (props.tab === "home") {
+    return <HomePanel model={props.model} planner={props.planner} notices={props.notices} onSelectTab={props.onSelectTab} />;
+  }
   if (props.tab === "ai") {
     return (
       <AgentTab
@@ -56,10 +59,7 @@ export function PanelBody(props: PanelBodyProps) {
         nowMs={Date.now()}
         onAnswer={(id, key, answers) => void props.agentsAdmin.answerRequest(id, key, answers)}
         onHandBack={(id) => void props.agentsAdmin.handBackRequest(id)}
-        onManageHooks={() => {
-          setSettingsSection("agents");
-          props.onSelectTab?.("settings");
-        }}
+        onManageHooks={() => { setSettingsSection("agents"); props.onSelectTab?.("settings"); }}
       />
     );
   }
@@ -75,20 +75,31 @@ export function PanelBody(props: PanelBodyProps) {
   return <SettingsPanel {...props} section={settingsSection} onSectionChange={setSettingsSection} />;
 }
 
-function HomePanel({ model, onSelectTab }: { model: Model; onSelectTab?: (tab: PanelTab) => void }) {
-  const running = model.sessions.filter((session) => session.status === "running");
+function HomePanel({ model, planner, notices, onSelectTab }: {
+  model: Model; planner: ReturnType<typeof usePlanner>; notices: ReturnType<typeof useNotices>; onSelectTab?: (tab: PanelTab) => void;
+}) {
+  const agentSummary = summarizeHomeAgents(model.sessions);
+  const unread = notices.snapshot.items.filter((item) => !item.read);
+  const noticeLabel = unread.length === 0
+    ? "Semua terbaca"
+    : unread.length === 1
+      ? [unread[0].appName, unread[0].title].filter(Boolean).join(" · ")
+      : `${unread.length} belum dibaca`;
   const musicLabel = model.media.hasSession
     ? [model.media.title, model.media.artist, model.media.sourceApp].filter(Boolean).join(" · ")
     : "Tidak ada pemutar";
   return (
     <HomeTab
-      services={model.services}
-      runningAgents={running.length ? running.map((item) => item.agent).join(", ") : "Tidak ada"}
+      agentSummary={agentSummary}
+      noticeLabel={noticeLabel}
+      unreadNoticeCount={unread.length}
       musicLabel={musicLabel}
       queueCount={model.queueCount}
-      showRoutines={model.settings.modules.routines}
+      showAgenda={model.settings.modules.planner || model.settings.modules.routines}
+      todayEvents={planner.dayData.events}
+      todayTodos={planner.dayData.todos.filter((t) => !t.done)}
       routines={model.routines}
-      routinesOffline={model.routinesOffline}
+      onToggleTodo={(id) => void planner.toggleTodo(id)}
       onCompleteRoutine={(item) => void refreshAfter(model, invokeCommand("routine_complete", { item }))}
       onSnoozeRoutine={(item) => void refreshAfter(model, invokeCommand("routine_snooze", { item }))}
       onSelectTab={onSelectTab}
@@ -98,20 +109,11 @@ function HomePanel({ model, onSelectTab }: { model: Model; onSelectTab?: (tab: P
 }
 
 function MusicPanel({ model }: { model: Model }) {
-  return (
-    <MusicTab
-      media={model.media}
-      onPrev={() => void refreshAfter(model, invokeCommand("media_previous"))}
-      onToggle={() => void refreshAfter(model, invokeCommand("media_toggle"))}
-      onNext={() => void refreshAfter(model, invokeCommand("media_next"))}
-    />
-  );
+  return <MusicTab media={model.media} onPrev={() => void refreshAfter(model, invokeCommand("media_previous"))} onToggle={() => void refreshAfter(model, invokeCommand("media_toggle"))} onNext={() => void refreshAfter(model, invokeCommand("media_next"))} />;
 }
 
 function NotesPanel(props: PanelBodyProps) {
-  useEffect(() => {
-    void props.model.refreshNative();
-  }, [props.model.refreshNative]);
+  useEffect(() => { void props.model.refreshNative(); }, [props.model.refreshNative]);
   return (
     <QuickNoteForm
       banks={props.model.banks}
@@ -162,12 +164,8 @@ function ShelfPanel({ model, dragging }: { model: Model; dragging: boolean }) {
   );
 }
 
-function SettingsPanel(
-  props: PanelBodyProps & { section: SettingsSection; onSectionChange: (s: SettingsSection) => void },
-) {
-  const gpuAdapters = props.monitor.snapshot.gpu.state === "ok"
-    ? props.monitor.snapshot.gpu.value.adapters
-    : [];
+function SettingsPanel(props: PanelBodyProps & { section: SettingsSection; onSectionChange: (s: SettingsSection) => void }) {
+  const gpuAdapters = props.monitor.snapshot.gpu.state === "ok" ? props.monitor.snapshot.gpu.value.adapters : [];
   return (
     <SettingsTab
       settings={props.model.settings}

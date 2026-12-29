@@ -27,7 +27,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pi-space-12);
-  height: 40px;
+  height: 38px;
   padding: 0 var(--pi-space-12);
   border-top: var(--pi-hairline) solid var(--pi-stroke-subtle);
   text-align: left;
@@ -71,9 +71,28 @@
   font-weight: var(--pi-weight-semibold);
 }
 
+.pi-home-value-muted {
+  color: var(--pi-text-muted);
+  font-weight: var(--pi-weight-regular);
+}
+
+.pi-home-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-accent);
+  flex-shrink: 0;
+}
+
+.pi-agenda-time {
+  color: var(--pi-text-tertiary);
+  font-size: var(--pi-font-caption);
+  flex-shrink: 0;
+}
+
 .pi-home-routines-card {
   flex: 1;
-  min-height: 0;
+  min-height: 88px;
   display: flex;
   flex-direction: column;
   gap: var(--pi-space-6);
@@ -81,6 +100,7 @@
   border: var(--pi-hairline) solid var(--pi-stroke-subtle);
   border-radius: 12px;
   background: var(--pi-surface-raised);
+  overflow: hidden;
 }
 
 .pi-home-routines-head {
