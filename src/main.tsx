@@ -10,6 +10,7 @@ import "./app/pill-dock.css";
 import "./app/panel-modules.css";
 import "./app/panel-home.css";
 import "./app/panel-views.css";
+import "./app/panel-shelf.css";
 import "./app/panel-forms.css";
 import "./app/panel-clipboard-settings.css";
 import "./app/panel-monitor.css";

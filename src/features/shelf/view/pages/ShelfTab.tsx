@@ -1,9 +1,8 @@
 import type { DragEvent } from "react";
 import { IconButton } from "../../../../shared/design/components/icon-button/IconButton";
 import { AppIcon, type AppIconName } from "../../../../shared/design/icons/AppIcon";
-import { BodyText } from "../../../../shared/design/typography/BodyText";
 import { Heading } from "../../../../shared/design/typography/Heading";
-import type { ShelfItem } from "../../logic/shelf-types";
+import { fileExtension, formatFileSize, type ShelfItem } from "../../logic/shelf-types";
 
 interface ShelfTabProps {
   items: ShelfItem[];
@@ -15,46 +14,80 @@ interface ShelfTabProps {
 
 export function ShelfTab({ items, dragging = false, onDragOut, onRemove, onClear }: ShelfTabProps) {
   return (
-    <section className="pi-tab">
+    <section className="pi-shelf-shell">
       <div className="pi-tab-header">
-        <Heading>Shelf</Heading>
+        <div className="pi-shelf-head-left">
+          <Heading>Shelf</Heading>
+          {items.length > 0 ? (
+            <span className="pi-shelf-count pi-tabular">{items.length} file</span>
+          ) : null}
+        </div>
         {items.length > 0 ? (
           <button type="button" className="pi-chip-mini" onClick={onClear}>
             Bersihkan rak
           </button>
         ) : null}
       </div>
-      <div className={dragging ? "pi-shelf-zone pi-shelf-zone-active" : "pi-shelf-zone"}>
-        {dragging ? (
-          <BodyText className="pi-color-accent">Lepaskan untuk menyimpan</BodyText>
-        ) : items.length === 0 ? (
-          <BodyText muted>Seret file ke sini</BodyText>
-        ) : (
+
+      {dragging ? (
+        <div className="pi-shelf-drop-active" role="status">
+          <span className="pi-shelf-empty-badge pi-shelf-empty-badge-accent">
+            <AppIcon name="archive" size={18} />
+          </span>
+          <span className="pi-label-strong pi-color-accent">Lepaskan untuk menyimpan ke Shelf</span>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="pi-shelf-empty">
+          <span className="pi-shelf-empty-badge">
+            <AppIcon name="archive" size={18} className="pi-text-secondary" />
+          </span>
+          <span className="pi-label-strong">Seret file ke sini</span>
+          <span className="pi-caption pi-text-tertiary pi-shelf-empty-desc">
+            Simpan sementara hingga 24 jam, lalu seret ke aplikasi lain.
+          </span>
+        </div>
+      ) : (
+        <>
           <ul className="pi-shelf-grid">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className="pi-shelf-card"
-                draggable
-                onDragStart={(event) => beginShelfDrag(event, item, onDragOut)}
-              >
-                <div className="pi-shelf-icon">
-                  <AppIcon name={shelfIconForName(item.name)} size={20} />
-                </div>
-                <span className="pi-caption pi-ellipsis">{item.name}</span>
-                <IconButton
-                  label={`Hapus ${item.name}`}
-                  size="peek"
-                  className="pi-shelf-remove"
-                  onClick={() => onRemove(item.id)}
+            {items.map((item) => {
+              const ext = fileExtension(item.name);
+              const meta = [ext, formatFileSize(item.sizeBytes)].filter(Boolean).join(" · ");
+              return (
+                <li
+                  key={item.id}
+                  className="pi-shelf-card"
+                  draggable
+                  title={item.name}
+                  onDragStart={(event) => beginShelfDrag(event, item, onDragOut)}
                 >
-                  <AppIcon name="trash" size={14} />
-                </IconButton>
-              </li>
-            ))}
+                  <div className="pi-shelf-badge">
+                    <AppIcon name={shelfIconForName(item.name)} size={18} />
+                    <span className="pi-shelf-ext">{ext}</span>
+                  </div>
+                  <div className="pi-shelf-meta">
+                    <span className="pi-shelf-name">{item.name}</span>
+                    <span className="pi-shelf-sub pi-tabular">{meta}</span>
+                  </div>
+                  <IconButton
+                    label={`Hapus ${item.name}`}
+                    size="peek"
+                    className="pi-shelf-remove"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onRemove(item.id);
+                    }}
+                  >
+                    <AppIcon name="trash" size={14} />
+                  </IconButton>
+                </li>
+              );
+            })}
           </ul>
-        )}
-      </div>
+          <div className="pi-shelf-hint">
+            Seret file lain ke sini · seret kartu keluar untuk memindahkan
+          </div>
+        </>
+      )}
     </section>
   );
 }

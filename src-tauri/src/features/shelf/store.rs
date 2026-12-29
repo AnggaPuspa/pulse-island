@@ -14,6 +14,8 @@ pub struct ShelfItem {
     pub id: String,
     pub name: String,
     pub stored_path: String,
+    #[serde(default)]
+    pub size_bytes: u64,
     pub created_at_ms: i64,
 }
 
@@ -56,12 +58,14 @@ pub fn add_paths(app: &AppHandle, paths: Vec<String>) -> AppResult<Vec<ShelfItem
         let id = uuid::Uuid::new_v4().to_string();
         let stored = dir.join(format!("{id}-{name}"));
         fs::copy(&source, &stored).map_err(|err| AppError::new(format!("gagal menyalin file rak: {err}")))?;
+        let size_bytes = fs::metadata(&stored).map(|m| m.len()).unwrap_or(0);
         items.insert(
             0,
             ShelfItem {
                 id,
                 name,
                 stored_path: stored.to_string_lossy().to_string(),
+                size_bytes,
                 created_at_ms: now_ms(),
             },
         );
@@ -94,9 +98,12 @@ fn prune(app: &AppHandle, items: Vec<ShelfItem>) -> Vec<ShelfItem> {
     let now = now_ms();
     let mut kept = Vec::new();
     let mut dropped = Vec::new();
-    for item in items {
+    for mut item in items {
         let fresh = now.saturating_sub(item.created_at_ms) < MAX_AGE_MS && Path::new(&item.stored_path).exists();
         if fresh && kept.len() < MAX_ITEMS {
+            if item.size_bytes == 0 {
+                item.size_bytes = fs::metadata(&item.stored_path).map(|m| m.len()).unwrap_or(0);
+            }
             kept.push(item);
         } else {
             dropped.push(item);
