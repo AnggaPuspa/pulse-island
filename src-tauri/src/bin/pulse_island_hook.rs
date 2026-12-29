@@ -84,7 +84,9 @@ fn is_cursor_payload(parsed: &serde_json::Value) -> bool {
 fn build_pipe_message(tool: &str, stdin: &str) -> serde_json::Value {
     let parsed: serde_json::Value = serde_json::from_str(stdin).unwrap_or(serde_json::json!({}));
     let mut agent = normalize_agent(tool);
-    if agent == "claude-code" && is_cursor_payload(&parsed) {
+    if agent == "claude-code" && env::var_os("GROK_WORKSPACE_ROOT").is_some() {
+        agent = "grok".into();
+    } else if agent == "claude-code" && is_cursor_payload(&parsed) {
         agent = "cursor".into();
     }
     let event_name = parsed.get("hook_event_name")
@@ -100,18 +102,16 @@ fn build_pipe_message(tool: &str, stdin: &str) -> serde_json::Value {
     for field in ["notification_type", "tool_name", "tool_input", "permission_suggestions", "transcript_path", "permission_mode"] {
         if let Some(val) = parsed.get(field) { msg[field] = val.clone(); }
     }
+    if let Some(v) = parsed.get("fullyIdle").or_else(|| parsed.get("fully_idle")) { msg["fullyIdle"] = v.clone(); }
+    if let Some(v) = parsed.get("terminationReason").or_else(|| parsed.get("termination_reason")) { msg["terminationReason"] = v.clone(); }
     if msg.get("tool_name").is_none() {
         let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
-        if let Some(n) = parsed.get("toolName").or_else(|| tc.and_then(|v| v.get("name"))) {
-            msg["tool_name"] = n.clone();
-        }
+        if let Some(n) = parsed.get("toolName").or_else(|| tc.and_then(|v| v.get("name"))) { msg["tool_name"] = n.clone(); }
     }
     if msg.get("tool_input").is_none() {
         let tc = parsed.get("toolCall").or_else(|| parsed.get("tool_call"));
         let args = tc.and_then(|v| v.get("args").or_else(|| v.get("arguments")).or_else(|| v.get("input")));
-        if let Some(a) = parsed.get("toolInput").or(args) {
-            msg["tool_input"] = a.clone();
-        }
+        if let Some(a) = parsed.get("toolInput").or(args) { msg["tool_input"] = a.clone(); }
     }
     msg
 }
@@ -122,16 +122,14 @@ fn normalize_agent(tool: &str) -> String {
         "codex" => "codex".into(),
         "cursor" => "cursor".into(),
         "kiro" => "kiro".into(),
+        "grok" | "grok-build" | "grok-cli" => "grok".into(),
         "antigravity" | "agy" => "antigravity".into(),
         other => other.to_string(),
     }
 }
 
 fn read_project_path(parsed: &serde_json::Value) -> &str {
-    parsed
-        .get("cwd")
-        .or_else(|| parsed.get("workspace"))
-        .and_then(|v| v.as_str())
+    parsed.get("cwd").or_else(|| parsed.get("workspace")).and_then(|v| v.as_str())
         .or_else(|| first_array_str(parsed, "workspace_roots"))
         .or_else(|| first_array_str(parsed, "workspacePaths"))
         .unwrap_or("proyek tidak diketahui")
@@ -189,6 +187,9 @@ mod tests {
         assert!(!msg.to_string().contains("rahasia user"));
         let direct = build_pipe_message("antigravity", r#"{"toolName":"read_file","toolInput":{"Path":"a.rs"}}"#);
         assert_eq!((direct["tool_name"].as_str(), direct["tool_input"]["Path"].as_str()), (Some("read_file"), Some("a.rs")));
+        let stop = build_pipe_message("antigravity", r#"{"hookEventName":"Stop","fullyIdle":false,"terminationReason":"NO_TOOL_CALL"}"#);
+        assert_eq!((stop["fullyIdle"].as_bool(), stop["terminationReason"].as_str()), (Some(false), Some("NO_TOOL_CALL")));
+        assert_eq!(build_pipe_message("grok-build", r#"{"hook_event_name":"PreToolUse"}"#)["agent"], "grok");
         assert_eq!(resolve_stdout("antigravity", "PreInvocation", ""), "{}");
     }
 }

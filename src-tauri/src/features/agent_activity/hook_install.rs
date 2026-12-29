@@ -1,5 +1,6 @@
 use super::hook_io::{backup_once, read_json_strict, write_json_atomic};
 use super::hook_merge::{inspect_hook_status, merge_claude_settings, merge_codex_hooks, remove_our_hooks};
+use super::hook_merge_grok::{inspect_grok_status, merge_grok_hooks, remove_grok_hooks};
 use super::hook_merge_tools::{
     inspect_antigravity_status, inspect_cursor_status, inspect_kiro_status,
     merge_antigravity_hooks, merge_cursor_hooks, merge_kiro_hooks,
@@ -65,6 +66,7 @@ pub fn detect_tools(modes: &crate::features::settings::types::AgentsSettings) ->
         ("codex", "Codex", "Setelah memasang, jalankan /hooks di Codex untuk mempercayai hook."),
         ("cursor", "Cursor", "Format hooks.json v1 (status sesi live)."),
         ("kiro", "Kiro", "Format hooks/pulse-island.json v1 (status sesi)."),
+        ("grok", "Grok Build / CLI", "Global ~/.grok/hooks/pulse-island.json (jalankan /hooks-trust jika diminta)."),
         ("antigravity", "Antigravity", "Global ~/.gemini/config/hooks.json (status sesi)."),
     ];
     specs
@@ -112,6 +114,7 @@ pub fn inspect_file_status(tool: &str, path: &Path, exe: &str) -> &'static str {
     let status = match tool {
         "cursor" => inspect_cursor_status(&val, exe),
         "kiro" => inspect_kiro_status(&val, exe),
+        "grok" => inspect_grok_status(&val, exe),
         "antigravity" => inspect_antigravity_status(&val, exe),
         _ => inspect_hook_status(&val, exe),
     };
@@ -146,6 +149,7 @@ fn install_to_path(tool: &str, path: &Path, exe_str: &str) -> Result<(), String>
         "codex" => merge_codex_hooks(&existing, exe_str),
         "cursor" => merge_cursor_hooks(&existing, exe_str),
         "kiro" => merge_kiro_hooks(&existing, exe_str),
+        "grok" => merge_grok_hooks(&existing, exe_str),
         "antigravity" => merge_antigravity_hooks(&existing, exe_str),
         _ => return Err(format!("Tool tidak didukung: {tool}")),
     };
@@ -171,6 +175,7 @@ fn remove_from_path(tool: &str, path: &Path, exe_str: &str) -> Result<(), String
     let updated = match tool {
         "cursor" => remove_cursor_hooks(&existing, exe_str),
         "kiro" => remove_kiro_hooks(&existing, exe_str),
+        "grok" => remove_grok_hooks(&existing, exe_str),
         "antigravity" => remove_antigravity_hooks(&existing),
         _ => remove_our_hooks(&existing, exe_str),
     };

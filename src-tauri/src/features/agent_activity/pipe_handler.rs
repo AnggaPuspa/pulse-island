@@ -2,7 +2,9 @@ use super::activity_label::format_agent_activity;
 use super::event_reader::AgentEvent;
 use super::pending::{PendingBroker, PendingOption, PendingRequest};
 use super::session_store::{now_ms, SessionStore};
-use super::status_map::{build_decision_json, map_event_state, normalize_tool, summarize_tool_detail};
+use super::status_map::{
+    build_decision_json, map_event_state, map_stop_state, normalize_tool, summarize_tool_detail,
+};
 use super::transcript_watch::watch_claude_transcript;
 use crate::features::settings::store::load_settings;
 use serde_json::Value;
@@ -41,7 +43,14 @@ pub fn handle_pipe_json(
     let tool_name = parsed.get("tool_name").and_then(Value::as_str);
     let tool_input = parsed.get("tool_input");
     let perm_mode = parsed.get("permission_mode").and_then(Value::as_str).unwrap_or("");
-    let state_str = map_event_state(&event_name, notif_type, tool_name);
+    let fully_idle = parsed.get("fullyIdle").or_else(|| parsed.get("fully_idle")).and_then(Value::as_bool);
+    let term_reason = parsed.get("terminationReason").or_else(|| parsed.get("termination_reason")).and_then(Value::as_str);
+    let is_stop = event_name.eq_ignore_ascii_case("Stop");
+    let state_str = if is_stop {
+        map_stop_state(fully_idle, term_reason)
+    } else {
+        map_event_state(&event_name, notif_type, tool_name)
+    };
     let session_key = format!("{tool}:{session_id}");
 
     // Any progress event cancels stale pending requests for the same session.
@@ -61,6 +70,8 @@ pub fn handle_pipe_json(
 
     let summary = if is_blocking_approval || is_claude_question {
         tool_name.map(|t| summarize_tool_detail(t, tool_input)).unwrap_or_else(|| event_name.clone())
+    } else if is_stop && fully_idle == Some(false) {
+        "Menunggu tugas latar...".into()
     } else {
         format_agent_activity(&event_name, tool_name, tool_input)
     };

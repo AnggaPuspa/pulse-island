@@ -6,6 +6,7 @@ pub fn normalize_tool(tool: &str) -> String {
         "codex" => "codex".into(),
         "cursor" => "cursor".into(),
         "kiro" => "kiro".into(),
+        "grok" | "grok-build" | "grok-cli" => "grok".into(),
         "antigravity" | "agy" => "antigravity".into(),
         other => other.to_string(),
     }
@@ -36,12 +37,27 @@ pub fn map_event_state(event_name: &str, notification_type: Option<&str>, tool_n
         }
         "stop" => "done",
         "stopfailure" => "error",
-        "interrupt" => "interrupted",
+        "stopcancelled" | "interrupt" => "interrupted",
+        "posttoolusefailure" => "working",
         "sessionend" => "closed",
         _ if ev.contains("error") || ev.contains("fail") => "error",
         _ if ev.contains("stop") || ev.contains("end") => "done",
         _ => "working",
     }
+}
+
+pub fn map_stop_state(fully_idle: Option<bool>, term_reason: Option<&str>) -> &'static str {
+    if fully_idle == Some(false) {
+        return "working";
+    }
+    let reason = term_reason.unwrap_or("").trim().to_ascii_uppercase();
+    if reason.contains("ERROR") || reason == "MAX_TOKEN_BUDGET_EXCEEDED" {
+        return "error";
+    }
+    if reason.contains("CANCEL") {
+        return "interrupted";
+    }
+    "done"
 }
 
 pub fn build_decision_json(
@@ -120,8 +136,18 @@ pub fn summarize_tool_detail(tool_name: &str, tool_input: Option<&Value>) -> Str
 
 #[cfg(test)]
 mod tests {
-    use super::{build_decision_json, map_event_state};
+    use super::{build_decision_json, map_event_state, map_stop_state};
     use serde_json::json;
+
+    #[test]
+    fn handles_stop_fully_idle_and_grok_events() {
+        assert_eq!(map_stop_state(Some(false), Some("NO_TOOL_CALL")), "working");
+        assert_eq!(map_stop_state(Some(true), Some("NO_TOOL_CALL")), "done");
+        assert_eq!(map_stop_state(None, Some("USER_CANCELED")), "interrupted");
+        assert_eq!(map_stop_state(Some(true), Some("ERROR")), "error");
+        assert_eq!(map_event_state("StopCancelled", None, None), "interrupted");
+        assert_eq!(map_event_state("PostToolUseFailure", None, None), "working");
+    }
 
     #[test]
     fn maps_claude_and_codex_events_accurately() {

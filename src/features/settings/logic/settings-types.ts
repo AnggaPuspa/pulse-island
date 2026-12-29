@@ -114,6 +114,7 @@ export function defaultAgentsSettings(): AgentsSettings {
       codex: "notify",
       cursor: "notify",
       kiro: "notify",
+      grok: "notify",
     },
   };
 }

@@ -22,7 +22,8 @@ pub fn format_agent_activity(
         "sessionstart" => "Sesi dimulai".into(),
         "stop" => "Selesai".into(),
         "stopfailure" => "Terjadi error".into(),
-        "interrupt" => "Dihentikan".into(),
+        "stopcancelled" | "interrupt" => "Dihentikan".into(),
+        "posttoolusefailure" => "Tool gagal, mencoba lagi...".into(),
         _ => "Memproses...".into(),
     }
 }
@@ -46,7 +47,7 @@ fn format_tool_action(tool: &str, tool_input: Option<&Value>) -> String {
         "write_file" | "write" | "write_to_file" => {
             with_basename(obj, &["Path", "file_path", "path", "TargetFile"], "Menulis", "Menulis file")
         }
-        "run_command" | "bash" | "shell" | "execute_command" | "command_status" => {
+        "run_command" | "run_terminal_command" | "bash" | "shell" | "execute_command" | "command_status" => {
             if let Some(summary) = pick_str(obj, &["toolSummary", "description"]) {
                 return clamp(summary, MAX_LABEL_CHARS);
             }

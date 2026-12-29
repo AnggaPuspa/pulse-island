@@ -82,6 +82,7 @@ pub fn tool_paths_under(home: &Path, tool: &str) -> Option<(PathBuf, PathBuf)> {
         "codex" => Some((home.join(".codex"), home.join(".codex").join("hooks.json"))),
         "cursor" => Some((home.join(".cursor"), home.join(".cursor").join("hooks.json"))),
         "kiro" => Some((home.join(".kiro"), home.join(".kiro").join("hooks").join("pulse-island.json"))),
+        "grok" => Some((home.join(".grok"), home.join(".grok").join("hooks").join("pulse-island.json"))),
         "antigravity" => Some((
             home.join(".gemini").join("config"),
             home.join(".gemini").join("config").join("hooks.json"),

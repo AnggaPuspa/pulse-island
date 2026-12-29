@@ -42,7 +42,7 @@ impl SessionStore {
         let mut sessions = self.inner.lock().expect("session store");
         if event.status == "closed" {
             sessions.retain(|item| {
-                item.key != key && !is_shared_cursor_claude(item, &event.agent, &event.session_id)
+                item.key != key && !is_shared_compat_session(item, &event.agent, &event.session_id)
             });
             return;
         }
@@ -52,13 +52,14 @@ impl SessionStore {
             .or_else(|| {
                 sessions
                     .iter()
-                    .position(|item| is_shared_cursor_claude(item, &event.agent, &event.session_id))
+                    .position(|item| is_shared_compat_session(item, &event.agent, &event.session_id))
             });
         if let Some(idx) = existing_idx {
             let existing = &mut sessions[idx];
-            if is_shared_cursor_claude(existing, &event.agent, &event.session_id) {
-                existing.agent = "cursor".into();
-                existing.key = format!("cursor:{}", event.session_id);
+            if is_shared_compat_session(existing, &event.agent, &event.session_id) {
+                let primary = if existing.agent == "grok" || event.agent == "grok" { "grok" } else { "cursor" };
+                existing.agent = primary.into();
+                existing.key = format!("{primary}:{}", event.session_id);
             }
             existing.status = event.status;
             if !event.summary.is_empty() {
@@ -111,13 +112,13 @@ impl SessionStore {
     }
 }
 
-fn is_shared_cursor_claude(existing: &AgentSession, incoming_agent: &str, session_id: &str) -> bool {
+fn is_shared_compat_session(existing: &AgentSession, incoming_agent: &str, session_id: &str) -> bool {
     if session_id == "unknown-session" || existing.session_id != session_id {
         return false;
     }
     matches!(
         (existing.agent.as_str(), incoming_agent),
-        ("cursor", "claude-code") | ("claude-code", "cursor")
+        ("cursor", "claude-code") | ("claude-code", "cursor") | ("grok", "claude-code") | ("claude-code", "grok")
     )
 }
 
