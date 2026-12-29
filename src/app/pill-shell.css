@@ -172,6 +172,11 @@
   min-width: 0;
 }
 
+.pi-style-notch.pi-phase-compact,
+.pi-style-notch.pi-phase-peek {
+  border-radius: 0;
+}
+
 .pi-style-notch.pi-phase-idle,
 .pi-style-notch .pi-compact,
 .pi-style-notch .pi-peek,
