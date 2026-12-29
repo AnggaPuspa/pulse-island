@@ -42,6 +42,7 @@ export function toolBarColor(appId: string): string {
   if (appId === "claude") return "#D98A6C";
   if (appId === "codex") return "#6FCF97";
   if (appId === "cursor") return "#E6C27A";
+  if (appId === "grok") return "#7AA2F7";
   return "#B19CF6";
 }
 

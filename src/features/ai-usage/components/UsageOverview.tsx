@@ -61,7 +61,7 @@ export function UsageOverview({ snapshot, loading, onRefresh, onOpenDetail }: Us
       ) : (
         <div
           className={gridClass}
-          style={{ gridTemplateColumns: `repeat(${cards.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${Math.min(cards.length, 3)}, minmax(0, 1fr))` }}
         >
           {cards.map((card) => {
             const color = toolBarColor(card.id);

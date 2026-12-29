@@ -7,6 +7,7 @@ pub mod codex;
 pub mod codex_api;
 pub mod cursor;
 pub mod cursor_api;
+pub mod grok;
 pub mod model;
 
 use aggregate::aggregate_usage;
@@ -23,15 +24,17 @@ fn cache() -> &'static Mutex<Option<(Instant, AiUsageSnapshot)>> {
 
 fn collect_now() -> AiUsageSnapshot {
     let now_ms = chrono::Utc::now().timestamp_millis();
-    let (res_claude, res_codex, res_cursor, res_ag) = std::thread::scope(|s| {
+    let (res_claude, res_codex, res_cursor, res_grok, res_ag) = std::thread::scope(|s| {
         let t_cl = s.spawn(|| claude::collect(now_ms));
         let t_cx = s.spawn(|| codex::collect(now_ms));
         let t_cu = s.spawn(|| cursor::collect(now_ms));
+        let t_gr = s.spawn(|| grok::collect(now_ms));
         let t_ag = s.spawn(|| antigravity::collect(now_ms));
         (
             t_cl.join().expect("claude collector"),
             t_cx.join().expect("codex collector"),
             t_cu.join().expect("cursor collector"),
+            t_gr.join().expect("grok collector"),
             t_ag.join().expect("antigravity collector"),
         )
     });
@@ -39,15 +42,19 @@ fn collect_now() -> AiUsageSnapshot {
     let (m_claude, e_claude) = res_claude;
     let (m_codex, e_codex) = res_codex;
     let (m_cursor, e_cursor) = res_cursor;
+    let (m_grok, e_grok) = res_grok;
     let (m_ag, e_ag) = res_ag;
 
-    let mut events = Vec::with_capacity(e_claude.len() + e_codex.len() + e_cursor.len() + e_ag.len());
+    let mut events = Vec::with_capacity(
+        e_claude.len() + e_codex.len() + e_cursor.len() + e_grok.len() + e_ag.len(),
+    );
     events.extend(e_claude);
     events.extend(e_codex);
     events.extend(e_cursor);
+    events.extend(e_grok);
     events.extend(e_ag);
 
-    aggregate_usage(vec![m_claude, m_codex, m_cursor, m_ag], &events, now_ms)
+    aggregate_usage(vec![m_claude, m_codex, m_cursor, m_grok, m_ag], &events, now_ms)
 }
 
 #[tauri::command]
