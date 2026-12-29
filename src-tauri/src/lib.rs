@@ -22,6 +22,9 @@ pub use app_state::AppState as PulseState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if !features::settings::autostart::acquire_single_instance() {
+        return;
+    }
     let sessions = Arc::new(SessionStore::new());
     let broker = Arc::new(PendingBroker::new());
     let clipboard = Arc::new(ClipboardStore::new());

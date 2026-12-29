@@ -85,6 +85,14 @@ export function SettingsPlacement({ settings, taskbarStatus, onChange }: Setting
       <div className="pi-settings-card">
         <div className="pi-group-label">Perilaku</div>
         <div className="pi-setting-row">
+          <span>Jalankan saat Windows mulai</span>
+          <ToggleSwitch
+            label="Jalankan saat Windows mulai"
+            checked={settings.launchAtStartup}
+            onChange={(launchAtStartup) => onChange({ ...settings, launchAtStartup })}
+          />
+        </div>
+        <div className="pi-setting-row">
           <span>Jangan Ganggu</span>
           <ToggleSwitch
             label="Jangan Ganggu"

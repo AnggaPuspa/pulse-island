@@ -1,4 +1,9 @@
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "PulseIsland" '"$INSTDIR\pulse-island.exe"'
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "PulseIsland"
   ; Restore taskbar accent state and trigger DWM redraw on uninstall.
   ; Inspired by Win32 SetWindowCompositionAttribute (WCA_ACCENT_POLICY = 19, ACCENT_DISABLED = 0).
   System::Alloc 16

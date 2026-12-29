@@ -34,6 +34,7 @@ pub fn boot_app(
         }
     }
     features::taskbar::apply_for_settings(settings.transparent_taskbar);
+    features::settings::autostart::sync_for_settings(settings.launch_at_startup);
     shortcuts::register_shortcuts(app.handle(), &settings)?;
     let _ = features::timer::uses_wall_clock();
     background::start_background_jobs(app.handle().clone());

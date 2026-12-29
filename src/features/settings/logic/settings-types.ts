@@ -86,6 +86,7 @@ export interface AppSettings {
   timerSound: boolean;
   doNotDisturb: boolean;
   transparentTaskbar: boolean;
+  launchAtStartup: boolean;
   reserveTopSpace: boolean;
   islandStyle: IslandStyle;
   modules: ModuleToggles;
@@ -159,6 +160,7 @@ export function defaultSettings(): AppSettings {
     timerSound: true,
     doNotDisturb: false,
     transparentTaskbar: true,
+    launchAtStartup: true,
     reserveTopSpace: true,
     islandStyle: "notch",
     modules: {

@@ -61,6 +61,8 @@ pub struct AppSettings {
     #[serde(default = "default_true")]
     pub transparent_taskbar: bool,
     #[serde(default = "default_true")]
+    pub launch_at_startup: bool,
+    #[serde(default = "default_true")]
     pub reserve_top_space: bool,
     #[serde(default = "default_island_style")]
     pub island_style: String,
@@ -94,6 +96,7 @@ impl Default for AppSettings {
             timer_sound: true,
             do_not_disturb: false,
             transparent_taskbar: true,
+            launch_at_startup: true,
             reserve_top_space: true,
             island_style: default_island_style(),
             modules: ModuleToggles::default(),

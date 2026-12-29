@@ -31,6 +31,7 @@ pub fn save_settings(
     write_settings(&app, &settings).map_err(|err| err.message)?;
     let _ = register_shortcuts(&app, &settings);
     crate::features::taskbar::apply_for_settings(settings.transparent_taskbar);
+    crate::features::settings::autostart::sync_for_settings(settings.launch_at_startup);
     if let Some(state) = app.try_state::<AppState>() {
         state.planner.wake();
         if settings.modules.notices {
