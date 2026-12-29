@@ -1,6 +1,7 @@
 export interface MediaSnapshot {
   title: string;
   artist: string;
+  sourceApp?: string;
   coverDataUrl: string | null;
   playing: boolean;
   positionMs: number;
@@ -14,6 +15,7 @@ export function emptyMediaSnapshot(): MediaSnapshot {
   return {
     title: "",
     artist: "",
+    sourceApp: "",
     coverDataUrl: null,
     playing: false,
     positionMs: 0,

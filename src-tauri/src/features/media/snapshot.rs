@@ -5,6 +5,7 @@ use serde::Serialize;
 pub struct MediaSnapshot {
     pub title: String,
     pub artist: String,
+    pub source_app: String,
     pub cover_data_url: Option<String>,
     pub playing: bool,
     pub position_ms: u64,
@@ -19,6 +20,7 @@ impl MediaSnapshot {
         Self {
             title: String::new(),
             artist: String::new(),
+            source_app: String::new(),
             cover_data_url: None,
             playing: false,
             position_ms: 0,

@@ -2,72 +2,72 @@ import { describe, expect, it } from "vitest";
 import { sizeForPhase } from "./pill-size";
 
 describe("pill size", () => {
-  it("uses Apple HIG idle and compact peek dimensions", () => {
-    expect(sizeForPhase("idle")).toEqual({ width: 126, height: 37 });
-    expect(sizeForPhase("peek")).toEqual({ width: 340, height: 44 });
+  it("uses macOS notch idle and compact peek dimensions", () => {
+    expect(sizeForPhase("idle")).toEqual({ width: 185, height: 32 });
+    expect(sizeForPhase("peek")).toEqual({ width: 380, height: 44 });
   });
 
-  it("matches Apple HIG compact and minimal trailing-circle dimensions", () => {
-    expect(sizeForPhase("compact", { activityCount: 1 })).toEqual({ width: 196, height: 37 });
+  it("matches macOS notch compact and trailing-circle dimensions", () => {
+    expect(sizeForPhase("compact", { activityCount: 1 })).toEqual({ width: 236, height: 36 });
     expect(sizeForPhase("compact", { activityCount: 1, primaryKind: "media" })).toEqual({
-      width: 224,
-      height: 37,
+      width: 272,
+      height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 2, primaryKind: "timer" })).toEqual({
-      width: 241,
-      height: 37,
+      width: 280,
+      height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 2, primaryKind: "media" })).toEqual({
-      width: 269,
-      height: 37,
+      width: 316,
+      height: 36,
     });
     expect(sizeForPhase("compact", { activityCount: 1, timerFinished: true })).toEqual({
-      width: 348,
+      width: 372,
       height: 42,
     });
     expect(sizeForPhase("compact", { activityCount: 2, timerFinished: true })).toEqual({
-      width: 393,
+      width: 416,
       height: 42,
     });
     expect(sizeForPhase("compact", { activityCount: 1, plannerReminder: true })).toEqual({
-      width: 388,
+      width: 420,
       height: 60,
     });
     expect(sizeForPhase("compact", { activityCount: 1, noticeToast: true })).toEqual({
-      width: 348,
+      width: 372,
       height: 48,
     });
     expect(sizeForPhase("compact", { activityCount: 1, agentApproval: true })).toEqual({
-      width: 388,
+      width: 420,
       height: 60,
     });
   });
 
   it("grows quick note height for multi-line drafts or offline queue", () => {
     expect(sizeForPhase("note", { noteDraft: "halo", queueCount: 0 })).toEqual({
-      width: 480,
+      width: 520,
       height: 56,
     });
     expect(sizeForPhase("note", { noteDraft: "baris 1\nbaris 2", queueCount: 0 })).toEqual({
-      width: 480,
+      width: 520,
       height: 106,
     });
     expect(sizeForPhase("note", { noteDraft: "halo", queueCount: 2 })).toEqual({
-      width: 480,
+      width: 520,
       height: 88,
     });
   });
 
-  it("keeps panel width fixed at 560 across all tabs", () => {
-    expect(sizeForPhase("panel", { tab: "home" })).toEqual({ width: 560, height: 310 });
+  it("keeps expanded panel width at 640 matching macOS open notch", () => {
+    expect(sizeForPhase("panel", { tab: "home" })).toEqual({ width: 640, height: 276 });
     expect(sizeForPhase("panel", { tab: "home", hasRoutines: true })).toEqual({
-      width: 560,
-      height: 380,
+      width: 640,
+      height: 368,
     });
-    expect(sizeForPhase("panel", { tab: "music" })).toEqual({ width: 560, height: 256 });
-    expect(sizeForPhase("panel", { tab: "clipboard" })).toEqual({ width: 560, height: 400 });
-    expect(sizeForPhase("panel", { tab: "planner" })).toEqual({ width: 560, height: 420 });
-    expect(sizeForPhase("panel", { tab: "monitor" })).toEqual({ width: 560, height: 420 });
-    expect(sizeForPhase("panel", { tab: "settings" })).toEqual({ width: 560, height: 420 });
+    expect(sizeForPhase("panel", { tab: "music" })).toEqual({ width: 640, height: 240 });
+    expect(sizeForPhase("panel", { tab: "clipboard" })).toEqual({ width: 640, height: 390 });
+    expect(sizeForPhase("panel", { tab: "planner" })).toEqual({ width: 640, height: 420 });
+    expect(sizeForPhase("panel", { tab: "monitor" })).toEqual({ width: 640, height: 420 });
+    expect(sizeForPhase("panel", { tab: "settings" })).toEqual({ width: 640, height: 420 });
   });
 });

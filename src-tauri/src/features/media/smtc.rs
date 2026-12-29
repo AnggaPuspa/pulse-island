@@ -11,28 +11,7 @@ pub fn read_snapshot() -> MediaSnapshot {
 
 #[cfg(windows)]
 pub fn send_command(action: &str) -> AppResult<()> {
-    with_session(|session| {
-        let operation = match action {
-            "toggle" => {
-                let info = session.GetPlaybackInfo().map_err(win_err)?;
-                let status = info.PlaybackStatus().map_err(win_err)?;
-                if status == windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing {
-                    session.TryPauseAsync().map_err(win_err)?
-                } else {
-                    session.TryPlayAsync().map_err(win_err)?
-                }
-            }
-            "next" => session.TrySkipNextAsync().map_err(win_err)?,
-            "previous" => session.TrySkipPreviousAsync().map_err(win_err)?,
-            other => return Err(AppError::new(format!("perintah media tidak dikenali: {other}"))),
-        };
-        let accepted = operation.join().map_err(win_err)?;
-        if accepted {
-            Ok(())
-        } else {
-            Err(AppError::new(format!("pemutar menolak perintah media, tombol aktif={}", button_enabled(session, action))))
-        }
-    })
+    with_session(|session| super::smtc_control::send_session_command(session, action))
 }
 
 #[cfg(windows)]
@@ -64,6 +43,8 @@ fn read_snapshot_inner() -> AppResult<MediaSnapshot> {
             .unwrap_or(1.0);
         let title = props.Title().map(|value| value.to_string()).unwrap_or_default();
         let artist = props.Artist().map(|value| value.to_string()).unwrap_or_default();
+        let raw_app = session.SourceAppUserModelId().map(|v| v.to_string()).unwrap_or_default();
+        let source_app = super::smtc_control::friendly_source_app(&raw_app);
         let track_key = format!("{title}|{artist}");
         let (position_ms, position_updated_at_ms) = super::timeline::resolve_timeline_anchor(
             &track_key,
@@ -77,6 +58,7 @@ fn read_snapshot_inner() -> AppResult<MediaSnapshot> {
             cover_data_url: crate::features::media::cover_cache::cover_for_track(&title, &artist, || read_cover(&props)),
             title,
             artist,
+            source_app,
             playing,
             position_ms,
             duration_ms,
@@ -85,20 +67,6 @@ fn read_snapshot_inner() -> AppResult<MediaSnapshot> {
             has_session: true,
         })
     })
-}
-
-#[cfg(windows)]
-fn button_enabled(
-    session: &windows::Media::Control::GlobalSystemMediaTransportControlsSession,
-    action: &str,
-) -> bool {
-    let Ok(info) = session.GetPlaybackInfo() else { return false };
-    let Ok(controls) = info.Controls() else { return false };
-    match action {
-        "next" => controls.IsNextEnabled().unwrap_or(false),
-        "previous" => controls.IsPreviousEnabled().unwrap_or(false),
-        _ => controls.IsPlayEnabled().unwrap_or(false),
-    }
 }
 
 fn with_session<T>(

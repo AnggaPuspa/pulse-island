@@ -61,6 +61,7 @@ fn run_worker(receiver: Receiver<MediaJob>) {
         match receiver.recv_timeout(Duration::from_millis(refresh_wait_ms())) {
             Ok(MediaJob::Command(action, reply)) => {
                 let result = send_command(&action).map_err(|err| err.message);
+                thread::sleep(Duration::from_millis(150));
                 refresh_cache();
                 let _ = reply.send(result);
             }

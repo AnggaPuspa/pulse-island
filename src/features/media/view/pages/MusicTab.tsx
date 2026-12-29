@@ -48,7 +48,7 @@ export function MusicTab({ media, onPrev, onToggle, onNext }: MusicTabProps) {
         <div className="pi-music-meta">
           <div className="pi-music-title">{media.title || "Tanpa judul"}</div>
           <BodyText caption muted className="pi-ellipsis">
-            {media.artist || "Artis tidak diketahui"}
+            {[media.artist || "Artis tidak diketahui", media.sourceApp].filter(Boolean).join(" · ")}
           </BodyText>
           {hasDuration ? (
             <div className="pi-music-progress">

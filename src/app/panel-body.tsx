@@ -79,7 +79,11 @@ function HomePanel({ model }: { model: Model }) {
     <HomeTab
       services={model.services}
       runningAgents={running.length ? running.map((item) => item.agent).join(", ") : "Tidak ada"}
-      musicLabel={model.media.hasSession ? `${model.media.title} — ${model.media.artist}` : "Tidak ada pemutar"}
+      musicLabel={
+        model.media.hasSession
+          ? [model.media.title, model.media.artist, model.media.sourceApp].filter(Boolean).join(" · ")
+          : "Tidak ada pemutar"
+      }
       queueCount={model.queueCount}
       showRoutines={model.settings.modules.routines}
       routines={model.routines}
@@ -95,9 +99,9 @@ function MusicPanel({ model }: { model: Model }) {
   return (
     <MusicTab
       media={model.media}
-      onPrev={() => void invokeCommand("media_previous")}
-      onToggle={() => void invokeCommand("media_toggle")}
-      onNext={() => void invokeCommand("media_next")}
+      onPrev={() => void refreshAfter(model, invokeCommand("media_previous"))}
+      onToggle={() => void refreshAfter(model, invokeCommand("media_toggle"))}
+      onNext={() => void refreshAfter(model, invokeCommand("media_next"))}
     />
   );
 }

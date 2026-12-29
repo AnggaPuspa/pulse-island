@@ -134,6 +134,7 @@ impl NoticesController {
         emit_toast: bool,
     ) {
         let settings = load_settings(app);
+        let is_timer = source == "timer";
         let item = NoticeItem {
             id: uuid::Uuid::new_v4().to_string(),
             windows_id: None,
@@ -143,7 +144,7 @@ impl NoticesController {
             title,
             body,
             received_at: super::model::now_ms(),
-            read: false,
+            read: is_timer,
             otp: None,
             source: source.into(),
             missed: false,
@@ -154,7 +155,8 @@ impl NoticesController {
             persist_if_enabled(&guard, &settings);
         }
         self.emit_changed(app);
-        let suppressed = settings.do_not_disturb
+        let suppressed = is_timer
+            || settings.do_not_disturb
             || settings.notices.paused
             || crate::features::pill::fullscreen::is_fullscreen_busy();
         if emit_toast && !suppressed {

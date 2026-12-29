@@ -52,7 +52,7 @@ fn prepare_pill(app: &tauri::App, settings: &features::settings::types::AppSetti
         features::pill::activate::install_no_steal_subclass(hwnd.0 as isize);
         features::clipboard::listen::start_clipboard_watch(hwnd.0 as isize);
     }
-    place_pill(&window, settings, 126.0, 37.0);
+    place_pill(&window, settings, 185.0, 32.0);
     store_pill_hwnd(app, &window);
     if let Ok(hwnd) = window.hwnd() {
         features::pill::virtual_desktop::start_and_pin(hwnd.0 as isize);

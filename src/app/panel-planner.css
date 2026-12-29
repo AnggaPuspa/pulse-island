@@ -1,6 +1,6 @@
 .pi-plan-layout {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   gap: var(--pi-space-14, 14px);
   height: 100%;
 }
@@ -91,10 +91,23 @@
 }
 .pi-plan-event-meta { display: flex; flex-direction: column; min-width: 0; }
 
-.pi-plan-editor, .pi-plan-todos { display: flex; flex-direction: column; gap: var(--pi-space-6); min-width: 0; }
-.pi-plan-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.pi-plan-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pi-space-6); min-width: 0; }
+.pi-plan-editor, .pi-plan-todos { display: flex; flex-direction: column; gap: var(--pi-space-8); min-width: 0; }
+.pi-plan-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pi-plan-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pi-space-8); min-width: 0; }
 .pi-plan-input, .pi-plan-editor .pi-control-input { width: 100%; min-width: 0; }
+.pi-plan-row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--pi-space-8); }
+.pi-plan-toggles { display: inline-flex; align-items: center; gap: var(--pi-space-12); }
+.pi-plan-dur-group { display: inline-flex; align-items: center; gap: var(--pi-space-4); }
+.pi-plan-dur-btn {
+  padding: 2px 7px;
+  border: var(--pi-hairline) solid var(--pi-stroke-subtle);
+  border-radius: var(--pi-radius-input);
+  background: var(--pi-surface-raised);
+  color: var(--pi-text-secondary);
+  font-size: 11px;
+  font-weight: var(--pi-weight-semibold);
+}
+.pi-plan-dur-btn:hover { background: var(--pi-surface-hover); color: var(--pi-text-primary); }
 
 .pi-plan-todo-add, .pi-plan-row-actions, .pi-plan-reminder-meta {
   display: flex;
@@ -120,8 +133,10 @@
   background: var(--pi-surface-raised);
   color: var(--pi-text-primary);
   font-size: var(--pi-font-caption);
+  user-select: text;
   resize: none;
 }
+.pi-plan-note:focus-visible { outline: none; border-color: var(--pi-accent); }
 
 .pi-plan-confirm, .pi-plan-reminder {
   display: flex;
