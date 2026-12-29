@@ -47,6 +47,7 @@ export function usePillViewModel(input: PillViewModelInput) {
   const size = sizeForPhase(snapshot.phase, {
     tab: snapshot.tab,
     activityCount: activities.length,
+    primaryKind: activities[0]?.kind,
     timerFinished,
     noticeToast: input.noticeToast,
     agentApproval: input.agentApproval,

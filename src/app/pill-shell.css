@@ -17,7 +17,7 @@
 }
 
 .pi-phase-idle {
-  border-radius: var(--pi-radius-idle);
+  border-radius: 999px;
   background: var(--pi-surface-island);
   border: var(--pi-hairline) solid var(--pi-stroke-subtle);
 }
@@ -63,7 +63,7 @@
 .pi-compact-duo {
   display: flex;
   align-items: center;
-  gap: var(--pi-space-6);
+  gap: 8px;
   width: 100%;
   height: 100%;
 }
@@ -73,9 +73,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--pi-radius-compact);
+  width: 37px;
+  height: 37px;
+  border-radius: 999px;
+}
+
+.pi-capsule-secondary .pi-cover-mini {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
 }
 
 .pi-compact {
@@ -85,8 +91,8 @@
   gap: var(--pi-space-8);
   width: 100%;
   height: 100%;
-  padding: 0 var(--pi-space-10);
-  border-radius: var(--pi-radius-compact);
+  padding: 0 12px;
+  border-radius: 999px;
 }
 
 .pi-capsule-primary {

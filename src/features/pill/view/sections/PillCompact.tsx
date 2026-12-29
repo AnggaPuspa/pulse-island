@@ -82,17 +82,6 @@ export function PillCompact(props: PillCompactProps) {
   }
   return (
     <div className="pi-compact-duo">
-      <div
-        className="pi-capsule pi-capsule-secondary"
-        aria-label={secondary.rightLabel}
-        onClick={slotClickHandler(secondary.kind, props.onOpenTab)}
-      >
-        <ActivityVisual
-          activity={secondary}
-          unreadNotices={unreadNotices}
-          showNoticeAppIcon={showIcon}
-        />
-      </div>
       <div className={primaryCls} onClick={slotClickHandler(primary.kind, props.onOpenTab)}>
         <PrimarySlot
           activity={primary}
@@ -102,6 +91,17 @@ export function PillCompact(props: PillCompactProps) {
           onTimerBreak={props.onTimerBreak}
           onTimerContinue={props.onTimerContinue}
           onTimerDismiss={props.onTimerDismiss}
+        />
+      </div>
+      <div
+        className="pi-capsule pi-capsule-secondary"
+        aria-label={secondary.rightLabel}
+        onClick={slotClickHandler(secondary.kind, props.onOpenTab)}
+      >
+        <ActivityVisual
+          activity={secondary}
+          unreadNotices={unreadNotices}
+          showNoticeAppIcon={showIcon}
         />
       </div>
     </div>

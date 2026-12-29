@@ -72,9 +72,9 @@ PulseIsland sits unobtrusively at the top of your primary display without steali
 
 | Phase | Size (logical px) | Purpose |
 | --- | --- | --- |
-| `idle` | `124 × 34` | Minimal clock and service alert dot |
-| `compact` | `268 × 38` (up to `304 × 38` finished, `360 × 48` toast, `400 × 60` approval, plus `38` secondary capsule) | Shows up to two active items |
-| `peek` | `360 × 46` | Quick hover controls for media, agent status, and quick note |
+| `idle` | `126 × 37` | Minimal clock and service alert dot |
+| `compact` | `196–224 × 37` (`348 × 42` finished, `348 × 48` toast, `388 × 60` approval/reminder, plus `37 × 37` trailing circle with `8 px` gap) | Shows up to two active items |
+| `peek` | `340 × 44` | Quick hover controls for media, agent status, and quick note |
 | `note` | `480 × 56` (expands up to 4 lines) | Keyboard-focusable Second Brain note capture |
 | `panel` | `560 × 256–420` | Full tabbed interface with 11-icon dock |
 

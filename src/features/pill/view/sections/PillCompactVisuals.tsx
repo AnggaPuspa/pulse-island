@@ -26,7 +26,7 @@ export function ActivityVisual({
     if (activity.status === "error") return <AppIcon name="alert-circle" size={16} className="pi-color-error" />;
     return <AppIcon name="bot" size={16} />;
   }
-  if (activity.kind === "timer") return <AppIcon name="timer" size={16} />;
+  if (activity.kind === "timer") return <AppIcon name="timer" size={16} className="pi-color-accent" />;
   if (activity.kind === "planner") return <AppIcon name="calendar" size={16} />;
   if (activity.kind === "notice") {
     const stack = unreadStack(unreadNotices, 3);

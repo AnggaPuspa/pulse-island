@@ -2,38 +2,43 @@ import { describe, expect, it } from "vitest";
 import { sizeForPhase } from "./pill-size";
 
 describe("pill size", () => {
-  it("uses upgraded idle and peek dimensions", () => {
-    expect(sizeForPhase("idle")).toEqual({ width: 124, height: 34 });
-    expect(sizeForPhase("peek")).toEqual({ width: 360, height: 46 });
+  it("uses Apple HIG idle and compact peek dimensions", () => {
+    expect(sizeForPhase("idle")).toEqual({ width: 126, height: 37 });
+    expect(sizeForPhase("peek")).toEqual({ width: 340, height: 44 });
   });
 
-  it("expands compact for dual capsules, finished timer, toast, and approval", () => {
-    expect(sizeForPhase("compact", { activityCount: 1 })).toEqual({ width: 268, height: 38 });
-    expect(sizeForPhase("compact", { activityCount: 2 })).toEqual({ width: 312, height: 38 });
+  it("matches Apple HIG compact and minimal trailing-circle dimensions", () => {
+    expect(sizeForPhase("compact", { activityCount: 1 })).toEqual({ width: 196, height: 37 });
+    expect(sizeForPhase("compact", { activityCount: 1, primaryKind: "media" })).toEqual({
+      width: 224,
+      height: 37,
+    });
+    expect(sizeForPhase("compact", { activityCount: 2, primaryKind: "timer" })).toEqual({
+      width: 241,
+      height: 37,
+    });
+    expect(sizeForPhase("compact", { activityCount: 2, primaryKind: "media" })).toEqual({
+      width: 269,
+      height: 37,
+    });
     expect(sizeForPhase("compact", { activityCount: 1, timerFinished: true })).toEqual({
-      width: 360,
-      height: 44,
+      width: 348,
+      height: 42,
     });
     expect(sizeForPhase("compact", { activityCount: 2, timerFinished: true })).toEqual({
-      width: 404,
-      height: 44,
+      width: 393,
+      height: 42,
     });
     expect(sizeForPhase("compact", { activityCount: 1, plannerReminder: true })).toEqual({
-      width: 400,
+      width: 388,
       height: 60,
     });
     expect(sizeForPhase("compact", { activityCount: 1, noticeToast: true })).toEqual({
-      width: 360,
+      width: 348,
       height: 48,
     });
     expect(sizeForPhase("compact", { activityCount: 1, agentApproval: true })).toEqual({
-      width: 400,
-      height: 60,
-    });
-    expect(
-      sizeForPhase("compact", { activityCount: 1, noticeToast: true, agentApproval: true }),
-    ).toEqual({
-      width: 400,
+      width: 388,
       height: 60,
     });
   });

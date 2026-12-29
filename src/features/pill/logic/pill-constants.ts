@@ -4,22 +4,23 @@ export const HOVER_CLOSE_DELAY_MS = 250;
 export const MAX_COMPACT_ACTIVITIES = 2;
 export const DEFAULT_TOP_OFFSET_PX = 8;
 
-export const IDLE_WIDTH_PX = 124;
-export const IDLE_HEIGHT_PX = 34;
+export const IDLE_WIDTH_PX = 126;
+export const IDLE_HEIGHT_PX = 37;
 
-export const COMPACT_WIDTH_PX = 268;
-export const COMPACT_FINISHED_WIDTH_PX = 360;
-export const COMPACT_FINISHED_HEIGHT_PX = 44;
-export const COMPACT_HEIGHT_PX = 38;
-export const COMPACT_TOAST_WIDTH_PX = 360;
+export const COMPACT_WIDTH_PX = 196;
+export const COMPACT_WIDE_WIDTH_PX = 224;
+export const COMPACT_FINISHED_WIDTH_PX = 348;
+export const COMPACT_FINISHED_HEIGHT_PX = 42;
+export const COMPACT_HEIGHT_PX = 37;
+export const COMPACT_TOAST_WIDTH_PX = 348;
 export const COMPACT_TOAST_HEIGHT_PX = 48;
-export const COMPACT_APPROVAL_WIDTH_PX = 400;
+export const COMPACT_APPROVAL_WIDTH_PX = 388;
 export const COMPACT_APPROVAL_HEIGHT_PX = 60;
-export const SECONDARY_CAPSULE_PX = 38;
-export const CAPSULE_GAP_PX = 6;
+export const SECONDARY_CAPSULE_PX = 37;
+export const CAPSULE_GAP_PX = 8;
 
-export const PEEK_WIDTH_PX = 360;
-export const PEEK_HEIGHT_PX = 46;
+export const PEEK_WIDTH_PX = 340;
+export const PEEK_HEIGHT_PX = 44;
 
 export const NOTE_WIDTH_PX = 480;
 export const NOTE_COMPACT_HEIGHT_PX = 56;

@@ -7,6 +7,7 @@ import {
   COMPACT_HEIGHT_PX,
   COMPACT_TOAST_HEIGHT_PX,
   COMPACT_TOAST_WIDTH_PX,
+  COMPACT_WIDE_WIDTH_PX,
   COMPACT_WIDTH_PX,
   IDLE_HEIGHT_PX,
   IDLE_WIDTH_PX,
@@ -32,7 +33,7 @@ import {
   PEEK_WIDTH_PX,
   SECONDARY_CAPSULE_PX,
 } from "./pill-constants";
-import type { PanelTab, PillPhase } from "./pill-types";
+import type { CompactActivityKind, PanelTab, PillPhase } from "./pill-types";
 
 export interface PillSize {
   width: number;
@@ -42,6 +43,7 @@ export interface PillSize {
 export interface PillSizeContext {
   tab?: PanelTab;
   activityCount?: number;
+  primaryKind?: CompactActivityKind;
   timerFinished?: boolean;
   noticeToast?: boolean;
   agentApproval?: boolean;
@@ -78,14 +80,16 @@ function compactSize(context: PillSizeContext): PillSize {
     return { width: COMPACT_TOAST_WIDTH_PX, height: COMPACT_TOAST_HEIGHT_PX };
   }
   const dual = (context.activityCount ?? 1) >= 2;
+  const extra = dual ? SECONDARY_CAPSULE_PX + CAPSULE_GAP_PX : 0;
   if (context.timerFinished) {
-    const width = dual
-      ? COMPACT_FINISHED_WIDTH_PX + SECONDARY_CAPSULE_PX + CAPSULE_GAP_PX
-      : COMPACT_FINISHED_WIDTH_PX;
-    return { width, height: COMPACT_FINISHED_HEIGHT_PX };
+    return { width: COMPACT_FINISHED_WIDTH_PX + extra, height: COMPACT_FINISHED_HEIGHT_PX };
   }
-  const width = dual ? COMPACT_WIDTH_PX + SECONDARY_CAPSULE_PX + CAPSULE_GAP_PX : COMPACT_WIDTH_PX;
-  return { width, height: COMPACT_HEIGHT_PX };
+  const wide =
+    context.primaryKind === "media"
+    || context.primaryKind === "planner"
+    || context.primaryKind === "service";
+  const baseWidth = wide ? COMPACT_WIDE_WIDTH_PX : COMPACT_WIDTH_PX;
+  return { width: baseWidth + extra, height: COMPACT_HEIGHT_PX };
 }
 
 function noteSize(context: PillSizeContext): PillSize {
