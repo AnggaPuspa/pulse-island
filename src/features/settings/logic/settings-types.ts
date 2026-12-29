@@ -17,6 +17,7 @@ export interface ModuleToggles {
   monitor: boolean;
   planner: boolean;
   notices: boolean;
+  aiUsage: boolean;
 }
 
 export interface MonitorPanelMetrics {
@@ -158,7 +159,7 @@ export function defaultSettings(): AppSettings {
     modules: {
       media: true, agents: true, notes: true, status: true,
       clipboard: true, timer: true, shelf: true, routines: true,
-      monitor: true, planner: true, notices: true,
+      monitor: true, planner: true, notices: true, aiUsage: true,
     },
     monitor: defaultMonitorSettings(),
     planner: defaultPlannerSettings(),

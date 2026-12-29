@@ -68,6 +68,7 @@ describe("pill size", () => {
     expect(sizeForPhase("panel", { tab: "clipboard" })).toEqual({ width: 640, height: 390 });
     expect(sizeForPhase("panel", { tab: "planner" })).toEqual({ width: 640, height: 420 });
     expect(sizeForPhase("panel", { tab: "monitor" })).toEqual({ width: 640, height: 420 });
+    expect(sizeForPhase("panel", { tab: "usage" })).toEqual({ width: 640, height: 420 });
     expect(sizeForPhase("panel", { tab: "settings" })).toEqual({ width: 640, height: 420 });
   });
 });

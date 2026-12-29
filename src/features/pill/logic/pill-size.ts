@@ -28,6 +28,7 @@ import {
   PANEL_SETTINGS_HEIGHT_PX,
   PANEL_SHELF_HEIGHT_PX,
   PANEL_TIMER_HEIGHT_PX,
+  PANEL_USAGE_HEIGHT_PX,
   PANEL_WIDTH_PX,
   PEEK_HEIGHT_PX,
   PEEK_WIDTH_PX,
@@ -119,5 +120,6 @@ export function panelHeightForTab(tab: PanelTab, hasRoutines = false): number {
   if (tab === "notices") return PANEL_NOTICES_HEIGHT_PX;
   if (tab === "monitor") return PANEL_MONITOR_HEIGHT_PX;
   if (tab === "planner") return PANEL_PLANNER_HEIGHT_PX;
+  if (tab === "usage") return PANEL_USAGE_HEIGHT_PX;
   return PANEL_SETTINGS_HEIGHT_PX;
 }

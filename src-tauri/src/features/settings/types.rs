@@ -22,6 +22,8 @@ pub struct ModuleToggles {
     pub planner: bool,
     #[serde(default = "default_true")]
     pub notices: bool,
+    #[serde(default = "default_true")]
+    pub ai_usage: bool,
 }
 
 impl Default for ModuleToggles {
@@ -29,7 +31,7 @@ impl Default for ModuleToggles {
         Self {
             media: true, agents: true, notes: true, status: true,
             clipboard: true, timer: true, shelf: true, routines: true,
-            monitor: true, planner: true, notices: true,
+            monitor: true, planner: true, notices: true, ai_usage: true,
         }
     }
 }

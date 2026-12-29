@@ -7,6 +7,7 @@ const TOOLTIP_DELAY_MS = 500;
 const DOCK_TABS: ReadonlyArray<{ id: PanelTab; label: string; icon: AppIconName }> = [
   { id: "home", label: "Beranda", icon: "house" },
   { id: "ai", label: "AI", icon: "bot" },
+  { id: "usage", label: "Penggunaan AI", icon: "bar-chart-2" },
   { id: "music", label: "Musik", icon: "music" },
   { id: "notes", label: "Catatan", icon: "notebook-pen" },
   { id: "clipboard", label: "Clipboard", icon: "clipboard" },

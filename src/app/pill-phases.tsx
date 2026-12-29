@@ -165,6 +165,7 @@ function panelTabs({ model }: PillShellProps) {
     home: true,
     settings: true,
     ai: model.settings.modules.agents,
+    usage: model.settings.modules.aiUsage,
     music: model.settings.modules.media,
     notes: model.settings.modules.notes,
     clipboard: model.settings.modules.clipboard,

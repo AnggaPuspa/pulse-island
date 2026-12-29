@@ -67,29 +67,35 @@
 
 .pi-plan-head-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pi-space-8);
+  flex-direction: column;
+  gap: var(--pi-space-6);
   flex-shrink: 0;
 }
-.pi-plan-day-meta { display: inline-flex; align-items: baseline; gap: var(--pi-space-6); min-width: 0; }
+.pi-plan-day-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pi-space-6);
+  min-width: 0;
+}
 .pi-plan-day-title { font-size: 14px; font-weight: var(--pi-weight-semibold); white-space: nowrap; }
 
 .pi-plan-seg {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   padding: 2px;
   border-radius: var(--pi-radius-chip);
   background: var(--pi-surface-raised);
-  flex-shrink: 0;
+  width: 100%;
 }
 .pi-plan-seg-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  height: 24px;
-  padding: 0 8px;
+  height: 26px;
+  padding: 0 6px;
   border: 0;
   border-radius: var(--pi-radius-input);
   background: transparent;
@@ -97,6 +103,7 @@
   font-size: var(--pi-font-caption);
   font-weight: var(--pi-weight-semibold);
   white-space: nowrap;
+  min-width: 0;
 }
 .pi-plan-seg-btn:hover { color: var(--pi-text-primary); }
 .pi-plan-seg-active { background: var(--pi-surface-selected); color: var(--pi-text-primary); }

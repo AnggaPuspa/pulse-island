@@ -142,6 +142,7 @@ fn register_commands(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<taur
         features::agent_activity::commands::agents_install_hooks,
         features::agent_activity::commands::agents_remove_hooks,
         features::agent_activity::commands::agents_hook_status,
-        features::agent_activity::commands::agents_set_tool_mode
+        features::agent_activity::commands::agents_set_tool_mode,
+        features::ai_usage::ai_usage_get_snapshot
     ])
 }

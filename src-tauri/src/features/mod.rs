@@ -1,4 +1,5 @@
 pub mod agent_activity;
+pub mod ai_usage;
 pub mod clipboard;
 pub mod media;
 pub mod notices;

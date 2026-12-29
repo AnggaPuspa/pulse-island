@@ -9,6 +9,7 @@ export type PillPhase =
 export type PanelTab =
   | "home"
   | "ai"
+  | "usage"
   | "music"
   | "notes"
   | "clipboard"

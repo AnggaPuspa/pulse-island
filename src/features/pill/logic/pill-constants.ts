@@ -40,4 +40,5 @@ export const PANEL_SHELF_HEIGHT_PX = 340;
 export const PANEL_MONITOR_HEIGHT_PX = 420;
 export const PANEL_NOTICES_HEIGHT_PX = 420;
 export const PANEL_PLANNER_HEIGHT_PX = 420;
+export const PANEL_USAGE_HEIGHT_PX = 420;
 export const PANEL_SETTINGS_HEIGHT_PX = 420;

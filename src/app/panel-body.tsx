@@ -3,6 +3,7 @@ import { invokeCommand } from "../shared/tauri/invoke-command";
 import { dragShelfFile } from "./drag-shelf-file";
 import type { useAgentsAdmin } from "../features/agent-activity/hooks/use-agents";
 import { AgentTab } from "../features/agent-activity/view/pages/AgentTab";
+import { AiUsageTab } from "../features/ai-usage/components/AiUsageTab";
 import { ClipboardTab } from "../features/clipboard/view/pages/ClipboardTab";
 import type { ClipboardItem } from "../features/clipboard/logic/clipboard-types";
 import { MusicTab } from "../features/media/view/pages/MusicTab";
@@ -63,6 +64,7 @@ export function PanelBody(props: PanelBodyProps) {
     );
   }
   if (props.tab === "music") return <MusicPanel model={props.model} />;
+  if (props.tab === "usage") return <AiUsageTab />;
   if (props.tab === "notes") return <NotesPanel {...props} />;
   if (props.tab === "clipboard") return <ClipboardPanel {...props} />;
   if (props.tab === "timer") return <TimerTab timer={props.model.timer} onChange={props.model.setTimer} />;

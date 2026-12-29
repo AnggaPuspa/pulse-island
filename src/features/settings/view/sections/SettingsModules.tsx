@@ -4,6 +4,7 @@ import type { AppSettings, ModuleToggles } from "../../logic/settings-types";
 const MODULES: ReadonlyArray<readonly [keyof ModuleToggles, string, string]> = [
   ["media", "Musik", "Kontrol pemutar media Windows (SMTC)"],
   ["agents", "AI Agent", "Pantau sesi & approval Claude, Codex, Cursor, Kiro, Antigravity"],
+  ["aiUsage", "Penggunaan AI", "Pemakaian token & estimasi biaya Claude, Codex, Cursor, Antigravity"],
   ["notes", "Catatan", "Catatan cepat ke Second Brain"],
   ["status", "Status", "Indikator layanan di Beranda & pill"],
   ["clipboard", "Clipboard", "Riwayat salinan lokal dengan filter privasi"],
