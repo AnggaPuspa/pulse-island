@@ -81,7 +81,7 @@ impl Default for AppSettings {
             status_reminder_url: String::new(),
             reminder_api_url: String::new(),
             hook_port: 17321,
-            timer_sound: false,
+            timer_sound: true,
             do_not_disturb: false,
             transparent_taskbar: true,
             modules: ModuleToggles::default(),

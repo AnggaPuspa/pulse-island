@@ -2,8 +2,9 @@ import type { MouseEvent } from "react";
 import { AppIcon } from "../../../../shared/design/icons/AppIcon";
 import type { PendingRequest } from "../../../agent-activity/logic/agent-types";
 import type { NoticeItem } from "../../../notices/types";
+import type { PlannerReminderNotice, ReminderAction } from "../../../planner/types";
 import type { CompactActivity, PanelTab } from "../../logic/pill-types";
-import { CompactApprovalBar, CompactNoticeToast } from "./PillCompactOverlays";
+import { CompactApprovalBar, CompactNoticeToast, CompactReminderBar } from "./PillCompactOverlays";
 import { ActivityTrailing, ActivityVisual } from "./PillCompactVisuals";
 
 interface PillCompactProps {
@@ -12,12 +13,15 @@ interface PillCompactProps {
   showNoticeAppIcon?: boolean;
   activeToast?: NoticeItem | null;
   pendingApproval?: { agent: string; request: PendingRequest } | null;
+  plannerReminder?: PlannerReminderNotice | null;
   onDismissToast?: () => void;
+  onReminderAction?: (action: ReminderAction) => void;
   onOpenTab?: (tab: PanelTab) => void;
   onAgentAnswer?: (id: string, key: string) => void;
   onAgentHandBack?: (id: string) => void;
   onTimerBreak?: () => void;
   onTimerContinue?: () => void;
+  onTimerDismiss?: () => void;
 }
 
 export function PillCompact(props: PillCompactProps) {
@@ -28,6 +32,14 @@ export function PillCompact(props: PillCompactProps) {
         request={props.pendingApproval.request}
         onAnswer={props.onAgentAnswer}
         onHandBack={props.onAgentHandBack}
+      />
+    );
+  }
+  if (props.plannerReminder) {
+    return (
+      <CompactReminderBar
+        reminder={props.plannerReminder}
+        onAction={props.onReminderAction}
       />
     );
   }
@@ -49,9 +61,13 @@ export function PillCompact(props: PillCompactProps) {
   if (!primary) return null;
   const unreadNotices = props.unreadNotices ?? [];
   const showIcon = props.showNoticeAppIcon ?? true;
+  const isFinished = primary.kind === "timer" && primary.status === "finished";
+  const primaryCls = isFinished
+    ? "pi-compact pi-capsule pi-capsule-primary pi-compact-finished-capsule"
+    : "pi-compact pi-capsule pi-capsule-primary";
   if (!secondary) {
     return (
-      <div className="pi-compact pi-capsule">
+      <div className={isFinished ? "pi-compact pi-capsule pi-compact-finished-capsule" : "pi-compact pi-capsule"}>
         <PrimarySlot
           activity={primary}
           unreadNotices={unreadNotices}
@@ -59,6 +75,7 @@ export function PillCompact(props: PillCompactProps) {
           onOpenTab={props.onOpenTab}
           onTimerBreak={props.onTimerBreak}
           onTimerContinue={props.onTimerContinue}
+          onTimerDismiss={props.onTimerDismiss}
         />
       </div>
     );
@@ -76,10 +93,7 @@ export function PillCompact(props: PillCompactProps) {
           showNoticeAppIcon={showIcon}
         />
       </div>
-      <div
-        className="pi-compact pi-capsule pi-capsule-primary"
-        onClick={slotClickHandler(primary.kind, props.onOpenTab)}
-      >
+      <div className={primaryCls} onClick={slotClickHandler(primary.kind, props.onOpenTab)}>
         <PrimarySlot
           activity={primary}
           unreadNotices={unreadNotices}
@@ -87,6 +101,7 @@ export function PillCompact(props: PillCompactProps) {
           onOpenTab={props.onOpenTab}
           onTimerBreak={props.onTimerBreak}
           onTimerContinue={props.onTimerContinue}
+          onTimerDismiss={props.onTimerDismiss}
         />
       </div>
     </div>
@@ -100,6 +115,7 @@ function PrimarySlot({
   onOpenTab,
   onTimerBreak,
   onTimerContinue,
+  onTimerDismiss,
 }: {
   activity: CompactActivity;
   unreadNotices: NoticeItem[];
@@ -107,13 +123,14 @@ function PrimarySlot({
   onOpenTab?: (tab: PanelTab) => void;
   onTimerBreak?: () => void;
   onTimerContinue?: () => void;
+  onTimerDismiss?: () => void;
 }) {
   if (activity.kind === "timer" && activity.status === "finished") {
     return (
       <div className="pi-compact-finished">
         <span className="pi-compact-lead">
           <AppIcon name="timer" size={16} className="pi-color-accent" />
-          <span className="pi-compact-text">Selesai</span>
+          <span className="pi-compact-text">Timer selesai</span>
         </span>
         <span className="pi-compact-actions">
           <button type="button" className="pi-chip-mini" onClick={stopThen(onTimerBreak)}>
@@ -122,6 +139,11 @@ function PrimarySlot({
           <button type="button" className="pi-chip-mini pi-chip-mini-accent" onClick={stopThen(onTimerContinue)}>
             Lanjut
           </button>
+          {onTimerDismiss ? (
+            <button type="button" className="pi-icon-mini" aria-label="Tutup timer" onClick={stopThen(onTimerDismiss)}>
+              <AppIcon name="x" size={14} />
+            </button>
+          ) : null}
         </span>
       </div>
     );

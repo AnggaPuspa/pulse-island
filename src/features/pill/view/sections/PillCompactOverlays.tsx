@@ -3,6 +3,7 @@ import { AppIcon } from "../../../../shared/design/icons/AppIcon";
 import type { PendingRequest } from "../../../agent-activity/logic/agent-types";
 import type { NoticeItem } from "../../../notices/types";
 import { appInitial } from "../../../notices/viewModel";
+import type { PlannerReminderNotice, ReminderAction } from "../../../planner/types";
 
 interface CompactApprovalBarProps {
   agent: string;
@@ -42,6 +43,52 @@ export function CompactApprovalBar({ agent, request, onAnswer, onHandBack }: Com
           onClick={stopThen(() => onHandBack?.(request.id))}
         >
           Tangani
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface CompactReminderBarProps {
+  reminder: PlannerReminderNotice;
+  onAction?: (action: ReminderAction) => void;
+}
+
+export function CompactReminderBar({ reminder, onAction }: CompactReminderBarProps) {
+  const timeText = reminder.startLocal.includes("T")
+    ? reminder.startLocal.split("T")[1]
+    : "Sepanjang hari";
+  return (
+    <div className="pi-compact-approval pi-capsule" role="status" onClick={stopOnly}>
+      <div className="pi-compact-approval-head">
+        <AppIcon name="bell" size={14} className="pi-color-accent" />
+        <span className="pi-compact-text">{reminder.title}</span>
+        <span className="pi-caption pi-text-muted pi-tabular pi-compact-approval-detail">
+          {reminder.missed ? "Terlewat" : timeText}
+        </span>
+      </div>
+      <div className="pi-compact-approval-actions">
+        <button
+          type="button"
+          className="pi-chip-mini pi-chip-mini-accent"
+          onClick={stopThen(() => onAction?.("view"))}
+        >
+          Lihat
+        </button>
+        <button
+          type="button"
+          className="pi-chip-mini"
+          onClick={stopThen(() => onAction?.("snooze"))}
+        >
+          Tunda
+        </button>
+        <button
+          type="button"
+          className="pi-icon-mini"
+          aria-label="Tutup pengingat"
+          onClick={stopThen(() => onAction?.("dismiss"))}
+        >
+          <AppIcon name="x" size={14} />
         </button>
       </div>
     </div>

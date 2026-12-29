@@ -125,8 +125,56 @@ impl NoticesController {
         self.emit_changed(app);
     }
 
+    pub fn push_internal(
+        &self,
+        app: &AppHandle,
+        title: String,
+        body: String,
+        source: &str,
+        emit_toast: bool,
+    ) {
+        let settings = load_settings(app);
+        let item = NoticeItem {
+            id: uuid::Uuid::new_v4().to_string(),
+            windows_id: None,
+            app_id: "app.pulseisland.desktop".into(),
+            app_name: "PulseIsland".into(),
+            icon_png: None,
+            title,
+            body,
+            received_at: super::model::now_ms(),
+            read: false,
+            otp: None,
+            source: source.into(),
+            missed: false,
+        };
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.items.insert(0, item.clone());
+            guard.items.truncate(settings.notices.history_limit.max(20));
+            persist_if_enabled(&guard, &settings);
+        }
+        self.emit_changed(app);
+        let suppressed = settings.do_not_disturb
+            || settings.notices.paused
+            || crate::features::pill::fullscreen::is_fullscreen_busy();
+        if emit_toast && !suppressed {
+            let _ = app.emit("notices://arrived", &item);
+        }
+    }
+
     pub fn emit_changed(&self, app: &AppHandle) {
         let _ = app.emit("notices://changed", self.snapshot());
+    }
+}
+
+pub fn play_native_chime() {
+    #[cfg(windows)]
+    unsafe {
+        extern "system" {
+            fn MessageBeep(uType: u32) -> i32;
+        }
+        const MB_ICONASTERISK: u32 = 0x0000_0040;
+        let _ = MessageBeep(MB_ICONASTERISK);
     }
 }
 

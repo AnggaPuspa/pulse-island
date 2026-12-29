@@ -8,6 +8,7 @@ interface ExtraActivitiesInput {
   settings: AppSettings;
   noticesSnapshot: NoticesSnapshot;
   hasActiveToast: boolean;
+  hasPlannerReminder: boolean;
   plannerCollapsed: CollapsedPlanner | null;
   compactMonitor: { label: string; status: "normal" | "warning" | "error" } | null;
 }
@@ -22,7 +23,18 @@ export function buildExtraActivities(input: ExtraActivitiesInput): CompactActivi
       status: "running",
     });
   }
-  if (input.settings.modules.planner && input.plannerCollapsed && input.settings.planner.showInCollapsed) {
+  if (input.settings.modules.planner && input.hasPlannerReminder) {
+    extra.push({
+      kind: "planner",
+      leftLabel: "",
+      rightLabel: "Pengingat",
+      status: "warning",
+    });
+  } else if (
+    input.settings.modules.planner
+    && input.plannerCollapsed
+    && input.settings.planner.showInCollapsed
+  ) {
     extra.push({
       kind: "planner",
       leftLabel: "",

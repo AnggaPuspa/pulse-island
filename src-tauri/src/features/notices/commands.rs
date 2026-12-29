@@ -96,6 +96,21 @@ pub fn notices_open_privacy_settings() -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn notices_push_internal(
+    app: AppHandle,
+    state: State<AppState>,
+    title: String,
+    body: String,
+    source: String,
+    play_sound: Option<bool>,
+) {
+    state.notices.push_internal(&app, title, body, &source, true);
+    if play_sound.unwrap_or(false) {
+        super::ops::play_native_chime();
+    }
+}
+
+#[tauri::command]
 pub fn notices_open_app(app_id: String) -> Result<(), String> {
     let trimmed = app_id.trim();
     if trimmed.is_empty()

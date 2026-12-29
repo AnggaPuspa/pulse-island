@@ -11,12 +11,16 @@ describe("pill size", () => {
     expect(sizeForPhase("compact", { activityCount: 1 })).toEqual({ width: 268, height: 38 });
     expect(sizeForPhase("compact", { activityCount: 2 })).toEqual({ width: 312, height: 38 });
     expect(sizeForPhase("compact", { activityCount: 1, timerFinished: true })).toEqual({
-      width: 304,
-      height: 38,
+      width: 360,
+      height: 44,
     });
     expect(sizeForPhase("compact", { activityCount: 2, timerFinished: true })).toEqual({
-      width: 348,
-      height: 38,
+      width: 404,
+      height: 44,
+    });
+    expect(sizeForPhase("compact", { activityCount: 1, plannerReminder: true })).toEqual({
+      width: 400,
+      height: 60,
     });
     expect(sizeForPhase("compact", { activityCount: 1, noticeToast: true })).toEqual({
       width: 360,

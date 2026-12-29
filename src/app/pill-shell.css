@@ -110,6 +110,19 @@
   width: 100%;
 }
 
+.pi-compact-finished .pi-compact-lead {
+  flex-shrink: 0;
+}
+
+.pi-compact-finished .pi-compact-text {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.pi-compact-finished-capsule {
+  border-color: var(--pi-accent);
+}
+
 .pi-compact-media-right {
   flex: 1;
   justify-content: flex-end;

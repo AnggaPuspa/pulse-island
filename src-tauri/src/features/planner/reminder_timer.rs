@@ -9,7 +9,7 @@ use chrono::Local;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 pub struct ReminderScheduler {
     stop: Arc<AtomicBool>,
@@ -114,8 +114,21 @@ fn run_waitable_loop(app: AppHandle, store: Arc<PlannerStore>, stop: Arc<AtomicB
                 .duration_since(UNIX_EPOCH)
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
+            let dnd = load_settings(&app).do_not_disturb;
             for notice in due {
                 store.mark_reminder_fired(&notice.event_id, &notice.occurrence_local, now_ms);
+                if let Some(state) = app.try_state::<crate::app_state::AppState>() {
+                    state.notices.push_internal(
+                        &app,
+                        format!("Pengingat: {}", notice.title),
+                        notice.start_local.clone(),
+                        "planner",
+                        false,
+                    );
+                }
+                if !dnd {
+                    crate::features::notices::ops::play_native_chime();
+                }
                 let _ = app.emit("planner://reminder", notice);
             }
             let _ = app.emit("planner://changed", ());

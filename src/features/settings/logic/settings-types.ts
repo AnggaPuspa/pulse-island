@@ -152,7 +152,7 @@ export function defaultSettings(): AppSettings {
     statusReminderUrl: "",
     reminderApiUrl: "",
     hookPort: 17321,
-    timerSound: false,
+    timerSound: true,
     doNotDisturb: false,
     transparentTaskbar: true,
     modules: {

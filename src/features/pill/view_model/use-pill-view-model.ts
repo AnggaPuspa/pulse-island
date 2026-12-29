@@ -21,6 +21,7 @@ interface PillViewModelInput {
   activities: CompactActivity[];
   noticeToast?: boolean;
   agentApproval?: boolean;
+  plannerReminder?: boolean;
   noteDraft?: string;
   queueCount?: number;
   hasRoutines?: boolean;
@@ -49,6 +50,7 @@ export function usePillViewModel(input: PillViewModelInput) {
     timerFinished,
     noticeToast: input.noticeToast,
     agentApproval: input.agentApproval,
+    plannerReminder: input.plannerReminder,
     noteDraft: input.noteDraft,
     queueCount: input.queueCount,
     hasRoutines: input.hasRoutines,

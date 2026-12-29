@@ -33,8 +33,14 @@ export function usePillEffects(
     });
   }, [pill.size.height, pill.size.width, pill.snapshot.phase, pill.snapshot.tab]);
   useEffect(() => {
-    playFinishedCue(previousTimerPhase, model.timer.phase, model.settings.timerSound, setAnnouncement);
-  }, [model.settings.timerSound, model.timer.phase, setAnnouncement]);
+    playFinishedCue(
+      previousTimerPhase,
+      model.timer.phase,
+      model.timer.label,
+      model.settings.timerSound,
+      setAnnouncement,
+    );
+  }, [model.settings.timerSound, model.timer.label, model.timer.phase, setAnnouncement]);
   useEffect(() => {
     const notice = model.activities.find(
       (item) => item.kind === "agent" && (item.status === "done" || item.status === "error"),
@@ -80,12 +86,21 @@ export function usePillEffects(
 function playFinishedCue(
   previous: MutableRefObject<string>,
   phase: string,
+  label: string,
   timerSound: boolean,
   setAnnouncement: (message: string) => void,
 ): void {
   if (previous.current !== "finished" && phase === "finished") {
-    setAnnouncement("Timer fokus selesai");
+    const title = "Timer selesai";
+    const body = `${label || "Fokus"} telah selesai.`;
+    setAnnouncement(title);
     if (timerSound) playTimerSound();
+    void invokeCommand("notices_push_internal", {
+      title,
+      body,
+      source: "timer",
+      playSound: timerSound,
+    });
   }
   previous.current = phase;
 }

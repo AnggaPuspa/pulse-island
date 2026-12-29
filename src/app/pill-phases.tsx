@@ -8,7 +8,7 @@ import { PlannerReminderBar } from "../features/planner/components/PlannerRemind
 import { QuickNoteForm } from "../features/quick-note/view/sections/QuickNoteForm";
 import { runningSessions } from "../features/agent-activity/logic/agent-session-store";
 import { anyServiceDown } from "../features/service-status/logic/service-status";
-import { startTimer } from "../features/timer/logic/timer-engine";
+import { resetTimer, startTimer } from "../features/timer/logic/timer-engine";
 import { invokeCommand } from "../shared/tauri/invoke-command";
 import { PanelBody } from "./panel-body";
 import type { PillShellProps } from "./pill-shell-types";
@@ -32,7 +32,7 @@ function IdlePhase({ model }: PillShellProps) {
   return <PillIdle alert={anyServiceDown(model.services)} clockLabel={clockLabel} />;
 }
 
-function CompactPhase({ model, pill, notices, agentsAdmin }: PillShellProps) {
+function CompactPhase({ model, pill, notices, planner, agentsAdmin }: PillShellProps) {
   const approvalSession = model.settings.modules.agents
     ? model.sessions.find((s) => s.pending?.kind === "approval")
     : undefined;
@@ -46,7 +46,12 @@ function CompactPhase({ model, pill, notices, agentsAdmin }: PillShellProps) {
       showNoticeAppIcon={model.settings.notices.showAppIcon}
       activeToast={notices.toast}
       pendingApproval={pendingApproval}
+      plannerReminder={planner.reminder}
       onDismissToast={notices.dismissToast}
+      onReminderAction={(action) => {
+        void planner.handleReminder(action);
+        if (action === "view") pill.onSelectTab("planner");
+      }}
       onOpenTab={pill.onSelectTab}
       onAgentAnswer={(id, key) => void agentsAdmin.answerRequest(id, key)}
       onAgentHandBack={(id) => void agentsAdmin.handBackRequest(id)}
@@ -56,6 +61,7 @@ function CompactPhase({ model, pill, notices, agentsAdmin }: PillShellProps) {
       onTimerContinue={() =>
         model.setTimer((current) => startTimer(current, Date.now(), current.durationMs, current.label))
       }
+      onTimerDismiss={() => model.setTimer(resetTimer)}
     />
   );
 }

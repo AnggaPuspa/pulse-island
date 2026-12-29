@@ -48,11 +48,12 @@ export function PulseIslandApp() {
         settings: model.settings,
         noticesSnapshot: notices.snapshot,
         hasActiveToast: Boolean(notices.toast),
+        hasPlannerReminder: Boolean(planner.reminder),
         plannerCollapsed: planner.collapsed,
         compactMonitor,
       }),
     ],
-    [model.activities, model.settings, notices.snapshot, notices.toast, planner.collapsed, compactMonitor],
+    [model.activities, model.settings, notices.snapshot, notices.toast, planner.reminder, planner.collapsed, compactMonitor],
   );
   const pill = usePillViewModel({
     trigger: model.settings.panelTrigger,
@@ -61,6 +62,7 @@ export function PulseIslandApp() {
     activities: mergedActivities,
     noticeToast: Boolean(notices.toast),
     agentApproval: Boolean(pendingApproval),
+    plannerReminder: Boolean(planner.reminder),
     noteDraft,
     queueCount: model.queueCount,
     hasRoutines: model.settings.modules.routines && model.routines.length > 0,
