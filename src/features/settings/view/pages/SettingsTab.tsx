@@ -13,11 +13,20 @@ import { useTaskbarStatus } from "../../view_model/use-taskbar-status";
 import { SettingsConnections } from "../sections/SettingsConnections";
 import { SettingsModules } from "../sections/SettingsModules";
 import { SettingsPlacement } from "../sections/SettingsPlacement";
+import { SettingsShortcuts } from "../sections/SettingsShortcuts";
 
-export type SettingsSection = "general" | "agents" | "notices" | "monitor" | "planner" | "connections";
+export type SettingsSection =
+  | "general"
+  | "modules"
+  | "agents"
+  | "notices"
+  | "monitor"
+  | "planner"
+  | "connections";
 
 const NAV_ITEMS: ReadonlyArray<{ id: SettingsSection; label: string; icon: AppIconName }> = [
   { id: "general", label: "Umum", icon: "settings" },
+  { id: "modules", label: "Modul", icon: "archive" },
   { id: "agents", label: "AI Agent", icon: "bot" },
   { id: "notices", label: "Notifikasi", icon: "bell" },
   { id: "monitor", label: "Monitor", icon: "activity" },
@@ -32,6 +41,7 @@ interface SettingsTabProps {
   agentsAdmin?: ReturnType<typeof useAgentsAdmin>;
   section?: SettingsSection;
   onSectionChange?: (section: SettingsSection) => void;
+  onInstantSave?: (next: AppSettings) => void;
   tokenDraft: string;
   reminderTokenDraft: string;
   saved?: boolean;
@@ -48,6 +58,7 @@ export function SettingsTab({
   agentsAdmin,
   section,
   onSectionChange,
+  onInstantSave,
   tokenDraft,
   reminderTokenDraft,
   saved = false,
@@ -87,6 +98,8 @@ export function SettingsTab({
         <div className="pi-settings-body">
           {active === "general" ? (
             <SettingsPlacement settings={settings} taskbarStatus={taskbarStatus} onChange={onChange} />
+          ) : active === "modules" ? (
+            <SettingsModules settings={settings} onChange={onChange} onToggleInstant={onInstantSave} />
           ) : active === "agents" && agentsAdmin ? (
             <SettingsAgents
               tools={agentsAdmin.tools}
@@ -117,7 +130,7 @@ export function SettingsTab({
                 onReminderTokenDraft={onReminderTokenDraft}
                 onChange={onChange}
               />
-              <SettingsModules settings={settings} onChange={onChange} />
+              <SettingsShortcuts settings={settings} onChange={onChange} />
             </div>
           )}
         </div>

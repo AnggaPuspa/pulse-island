@@ -1,69 +1,59 @@
 import { ToggleSwitch } from "../../../../shared/design/components/switch/ToggleSwitch";
 import type { AppSettings, ModuleToggles } from "../../logic/settings-types";
 
-const MODULES: ReadonlyArray<readonly [keyof ModuleToggles, string]> = [
-  ["media", "Musik"],
-  ["agents", "AI Agent"],
-  ["notes", "Catatan"],
-  ["status", "Status"],
-  ["clipboard", "Clipboard"],
-  ["timer", "Timer"],
-  ["shelf", "Shelf"],
-  ["notices", "Notifikasi"],
-  ["planner", "Planner"],
-  ["monitor", "Monitor"],
-  ["routines", "Rutin (API)"],
+const MODULES: ReadonlyArray<readonly [keyof ModuleToggles, string, string]> = [
+  ["media", "Musik", "Kontrol pemutar media Windows (SMTC)"],
+  ["agents", "AI Agent", "Pantau sesi & approval Claude, Codex, Cursor, Kiro, Antigravity"],
+  ["notes", "Catatan", "Catatan cepat ke Second Brain"],
+  ["status", "Status", "Indikator layanan di Beranda & pill"],
+  ["clipboard", "Clipboard", "Riwayat salinan lokal dengan filter privasi"],
+  ["timer", "Timer", "Timer fokus Pomodoro dengan suara & pengingat"],
+  ["shelf", "Shelf", "Rak seret-dan-lepas file sementara"],
+  ["notices", "Notifikasi", "Toast notifikasi Windows, kode OTP, & aturan aplikasi"],
+  ["planner", "Planner", "Kalender, event berulang, to-do, & catatan harian"],
+  ["monitor", "Monitor", "Pemakaian CPU, GPU, RAM, jaringan, & drive"],
+  ["routines", "Rutin (API)", "Gabungkan rutinitas dari API eksternal ke Planner"],
 ];
 
 interface SettingsModulesProps {
   settings: AppSettings;
   onChange: (next: AppSettings) => void;
+  onToggleInstant?: (next: AppSettings) => void;
 }
 
-export function SettingsModules({ settings, onChange }: SettingsModulesProps) {
+export function SettingsModules({ settings, onChange, onToggleInstant }: SettingsModulesProps) {
+  const handleToggle = (key: keyof ModuleToggles, checked: boolean) => {
+    const next: AppSettings = {
+      ...settings,
+      modules: { ...settings.modules, [key]: checked },
+    };
+    if (onToggleInstant) {
+      onToggleInstant(next);
+    } else {
+      onChange(next);
+    }
+  };
+
   return (
-    <>
-      <div className="pi-settings-card">
-        <div className="pi-group-label">Shortcut & Status</div>
-        <TextRow label="Shortcut catatan" value={settings.noteShortcut} onCommit={(noteShortcut) => onChange({ ...settings, noteShortcut })} />
-        <TextRow label="Shortcut panel" value={settings.panelShortcut} onCommit={(panelShortcut) => onChange({ ...settings, panelShortcut })} />
-        <TextRow label="Health Second Brain" value={settings.statusSecondBrainUrl} onCommit={(statusSecondBrainUrl) => onChange({ ...settings, statusSecondBrainUrl })} />
-        <TextRow label="Health Drive" value={settings.statusDriveUrl} onCommit={(statusDriveUrl) => onChange({ ...settings, statusDriveUrl })} />
-        <TextRow label="Health pengingat" value={settings.statusReminderUrl} onCommit={(statusReminderUrl) => onChange({ ...settings, statusReminderUrl })} />
+    <div className="pi-settings-section">
+      <div className="pi-caption pi-text-tertiary">
+        Matikan modul yang tidak dibutuhkan. Perubahan langsung diterapkan & tersimpan otomatis.
       </div>
       <div className="pi-settings-card">
-        <div className="pi-group-label">Modul Aktif</div>
-        <div className="pi-toggle-grid-2">
-          {MODULES.map(([key, label]) => (
-            <div className="pi-setting-row" key={key}>
-              <span>{label}</span>
-              <ToggleSwitch
-                label={`Modul ${label}`}
-                checked={settings.modules[key]}
-                onChange={(checked) => toggleModule(settings, onChange, key, checked)}
-              />
+        {MODULES.map(([key, label, desc]) => (
+          <div className="pi-setting-row" key={key}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span className="pi-label-strong">{label}</span>
+              <span className="pi-caption pi-text-tertiary">{desc}</span>
             </div>
-          ))}
-        </div>
+            <ToggleSwitch
+              label={`Modul ${label}`}
+              checked={settings.modules[key]}
+              onChange={(checked) => handleToggle(key, checked)}
+            />
+          </div>
+        ))}
       </div>
-    </>
-  );
-}
-
-function TextRow({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
-  return (
-    <div className="pi-setting-row">
-      <span>{label}</span>
-      <input className="pi-control-input" aria-label={label} value={value} onChange={(event) => onCommit(event.target.value)} />
     </div>
   );
-}
-
-function toggleModule(
-  settings: AppSettings,
-  onChange: (next: AppSettings) => void,
-  key: keyof ModuleToggles,
-  checked: boolean,
-): void {
-  onChange({ ...settings, modules: { ...settings.modules, [key]: checked } });
 }

@@ -73,6 +73,7 @@ function PeekPhase({ model, pill }: PillShellProps) {
       hasMedia={model.settings.modules.media && model.media.hasSession}
       playing={model.media.playing}
       agentLabel={model.settings.modules.agents ? agentLabel : ""}
+      hasNotes={model.settings.modules.notes}
       onPrev={() => void invokeCommand("media_previous")}
       onToggle={() => void invokeCommand("media_toggle")}
       onNext={() => void invokeCommand("media_next")}

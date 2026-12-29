@@ -6,13 +6,14 @@ interface PillPeekProps {
   hasMedia: boolean;
   playing: boolean;
   agentLabel: string;
+  hasNotes?: boolean;
   onPrev: () => void;
   onToggle: () => void;
   onNext: () => void;
   onNote: () => void;
 }
 
-export function PillPeek({ hasMedia, playing, agentLabel, onPrev, onToggle, onNext, onNote }: PillPeekProps) {
+export function PillPeek({ hasMedia, playing, agentLabel, hasNotes = true, onPrev, onToggle, onNext, onNote }: PillPeekProps) {
   return (
     <div className="pi-peek pi-capsule">
       {hasMedia ? <MediaPeekButtons playing={playing} onPrev={onPrev} onToggle={onToggle} onNext={onNext} /> : null}
@@ -22,9 +23,11 @@ export function PillPeek({ hasMedia, playing, agentLabel, onPrev, onToggle, onNe
           <span className="pi-compact-text">{agentLabel}</span>
         </span>
       ) : null}
-      <IconButton label="Catatan cepat" size="peek" onClick={stopThen(onNote)}>
-        <AppIcon name="notebook-pen" size={16} />
-      </IconButton>
+      {hasNotes ? (
+        <IconButton label="Catatan cepat" size="peek" onClick={stopThen(onNote)}>
+          <AppIcon name="notebook-pen" size={16} />
+        </IconButton>
+      ) : null}
     </div>
   );
 }

@@ -166,6 +166,14 @@ function SettingsPanel(
       agentsAdmin={props.agentsAdmin}
       section={props.section}
       onSectionChange={props.onSectionChange}
+      onInstantSave={(next) => {
+        props.model.setSettings(next);
+        void invokeCommand("save_settings", {
+          settings: next,
+          token: null,
+          reminderToken: null,
+        });
+      }}
       tokenDraft={props.tokenDraft}
       reminderTokenDraft={props.reminderTokenDraft}
       saved={props.settingsSaved}
