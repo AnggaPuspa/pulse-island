@@ -171,3 +171,14 @@
   gap: var(--pi-space-4);
   min-width: 0;
 }
+
+.pi-style-notch.pi-phase-idle,
+.pi-style-notch.pi-phase-note,
+.pi-style-notch.pi-phase-panel,
+.pi-style-notch .pi-compact,
+.pi-style-notch .pi-peek,
+.pi-style-notch .pi-capsule-secondary {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top: 0;
+}

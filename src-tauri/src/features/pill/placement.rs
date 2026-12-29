@@ -1,3 +1,4 @@
+use crate::features::pill::appbar_rules::{effective_top_offset, is_notch_style};
 use crate::features::pill::chrome_metrics::compute_physical_chrome_metrics;
 use crate::features::pill::monitor_home::pill_position;
 use crate::features::pill::monitor_query::{home_monitor, screen_box};
@@ -10,6 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 static PILL_READY: AtomicBool = AtomicBool::new(false);
+static LAST_NOTCH: AtomicBool = AtomicBool::new(true);
 
 pub fn is_pill_ready() -> bool {
     PILL_READY.load(Ordering::SeqCst)
@@ -24,13 +26,16 @@ pub(crate) fn place_now(window: &WebviewWindow, settings: &AppSettings, width: f
         return;
     };
     let screen = screen_box(&monitor);
+    let notch = is_notch_style(&settings.island_style);
+    LAST_NOTCH.store(notch, Ordering::SeqCst);
+    let offset = effective_top_offset(&settings.island_style, settings.top_offset_px);
     let metrics = compute_physical_chrome_metrics(width, height, screen.scale);
-    let point = pill_position(screen, width, height, &settings.anchor, settings.top_offset_px);
+    let point = pill_position(screen, width, height, &settings.anchor, offset);
     pointer_state::remember_logical_size(width, height);
     let _ = window.set_size(PhysicalSize::new(metrics.width.max(1) as u32, metrics.height.max(1) as u32));
     let _ = window.set_position(PhysicalPosition::new(point.x, point.y));
     place_native_atomic(window, point.x, point.y, metrics.width, metrics.height);
-    apply_native_chrome(window, width, height, screen.scale, true);
+    apply_native_chrome(window, width, height, screen.scale, true, notch);
     pointer_state::sync_from_window(window);
 }
 
@@ -40,18 +45,18 @@ fn apply_native_chrome(
     height: f64,
     scale: f64,
     no_activate: bool,
+    is_notch: bool,
 ) {
     if let Ok(hwnd) = window.hwnd() {
         let metrics = compute_physical_chrome_metrics(width, height, scale);
         window_style::apply_overlay_style(hwnd.0 as isize, no_activate);
         crate::features::pill::activate::install_no_steal_subclass(hwnd.0 as isize);
         window_style::hide_resize_borders(hwnd.0 as isize);
-        window_style::apply_round_region(
-            hwnd.0 as isize,
-            metrics.width,
-            metrics.height,
-            metrics.corner_px,
-        );
+        if is_notch {
+            window_style::apply_notch_region(hwnd.0 as isize, metrics.width, metrics.height, metrics.corner_px);
+        } else {
+            window_style::apply_round_region(hwnd.0 as isize, metrics.width, metrics.height, metrics.corner_px);
+        }
     }
 }
 
@@ -130,9 +135,10 @@ fn apply_phase_focus(window: &WebviewWindow, phase: &str, width: f64, height: f6
     let scale = home_monitor(window)
         .map(|monitor| monitor.scale_factor())
         .unwrap_or(1.0);
-    apply_native_chrome(window, width, height, scale, !interactive);
+    let notch = LAST_NOTCH.load(Ordering::SeqCst);
+    apply_native_chrome(window, width, height, scale, !interactive, notch);
     // Tauri can clear WS_EX_NOACTIVATE after set_focusable; reapply overlay chrome.
-    apply_native_chrome(window, width, height, scale, !interactive);
+    apply_native_chrome(window, width, height, scale, !interactive, notch);
     if note {
         crate::focus::remember_foreground();
         let _ = window.set_focus();
@@ -150,7 +156,8 @@ pub fn allow_overlay_focus(app: &tauri::AppHandle) {
     let scale = home_monitor(&window)
         .map(|monitor| monitor.scale_factor())
         .unwrap_or(1.0);
-    apply_native_chrome(&window, width, height, scale, false);
-    apply_native_chrome(&window, width, height, scale, false);
+    let notch = LAST_NOTCH.load(Ordering::SeqCst);
+    apply_native_chrome(&window, width, height, scale, false, notch);
+    apply_native_chrome(&window, width, height, scale, false, notch);
     let _ = window.set_focus();
 }

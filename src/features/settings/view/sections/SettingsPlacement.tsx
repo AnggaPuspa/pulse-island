@@ -27,15 +27,46 @@ export function SettingsPlacement({ settings, taskbarStatus, onChange }: Setting
           </select>
         </div>
         <div className="pi-setting-row">
+          <span>Gaya island</span>
+          <select
+            className="pi-control-input"
+            aria-label="Gaya island"
+            value={settings.islandStyle}
+            onChange={(event) =>
+              onChange({ ...settings, islandStyle: event.target.value as AppSettings["islandStyle"] })
+            }
+          >
+            <option value="notch">Notch menempel atas</option>
+            <option value="capsule">Kapsul melayang</option>
+          </select>
+        </div>
+        <div className="pi-setting-row">
+          <span>Ruang khusus atas (mode macOS)</span>
+          <ToggleSwitch
+            label="Ruang khusus atas"
+            checked={settings.reserveTopSpace}
+            onChange={(reserveTopSpace) => onChange({ ...settings, reserveTopSpace })}
+          />
+        </div>
+        <BodyText caption muted>
+          Menyisakan ruang atas agar jendela yang dimaksimalkan tidak tertutup island.
+        </BodyText>
+        <div className="pi-setting-row">
           <span>Jarak atas (px)</span>
           <input
             type="number"
             className="pi-control-input pi-input-num pi-tabular"
             aria-label="Jarak atas dalam piksel"
-            value={settings.topOffsetPx}
+            disabled={settings.islandStyle === "notch"}
+            value={settings.islandStyle === "notch" ? 0 : settings.topOffsetPx}
             onChange={(event) => onChange({ ...settings, topOffsetPx: Number(event.target.value) })}
           />
         </div>
+        {settings.islandStyle === "notch" ? (
+          <BodyText caption muted>
+            Notch menempel di tepi atas layar.
+          </BodyText>
+        ) : null}
         <div className="pi-setting-row">
           <span>Pemicu panel</span>
           <select

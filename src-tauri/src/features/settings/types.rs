@@ -5,6 +5,10 @@ fn default_true() -> bool {
     true
 }
 
+fn default_island_style() -> String {
+    "notch".into()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ModuleToggles {
@@ -56,6 +60,10 @@ pub struct AppSettings {
     pub do_not_disturb: bool,
     #[serde(default = "default_true")]
     pub transparent_taskbar: bool,
+    #[serde(default = "default_true")]
+    pub reserve_top_space: bool,
+    #[serde(default = "default_island_style")]
+    pub island_style: String,
     pub modules: ModuleToggles,
     #[serde(default)]
     pub monitor: MonitorSettings,
@@ -86,6 +94,8 @@ impl Default for AppSettings {
             timer_sound: true,
             do_not_disturb: false,
             transparent_taskbar: true,
+            reserve_top_space: true,
+            island_style: default_island_style(),
             modules: ModuleToggles::default(),
             monitor: MonitorSettings::default(),
             planner: PlannerSettings::default(),

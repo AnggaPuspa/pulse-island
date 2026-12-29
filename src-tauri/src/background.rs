@@ -80,7 +80,8 @@ fn run_network_loop(app: AppHandle) {
 
 pub(crate) fn tick_fullscreen(app: &AppHandle) {
     let fullscreen = is_fullscreen_busy();
-    if LAST_FULLSCREEN.swap(fullscreen, Ordering::SeqCst) != fullscreen {
+    let fs_changed = LAST_FULLSCREEN.swap(fullscreen, Ordering::SeqCst) != fullscreen;
+    if fs_changed {
         let _ = app.emit("fullscreen-changed", fullscreen);
     }
     if !crate::features::pill::placement::is_pill_ready() {
@@ -89,8 +90,12 @@ pub(crate) fn tick_fullscreen(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    let should_hide = fullscreen || load_settings(app).do_not_disturb;
+    let settings = load_settings(app);
+    let should_hide = fullscreen || settings.do_not_disturb;
     let visible = window.is_visible().unwrap_or(true);
+    if fs_changed || (should_hide && visible) || (!should_hide && !visible) {
+        crate::features::pill::appbar::sync_for_window(&window, &settings, fullscreen);
+    }
     if should_hide && visible {
         let _ = window.hide();
         crate::features::pill::pointer_state::set_visible(false);

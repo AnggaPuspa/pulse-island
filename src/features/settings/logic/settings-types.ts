@@ -1,4 +1,5 @@
 export type PillAnchor = "center" | "top-right";
+export type IslandStyle = "notch" | "capsule";
 export type PanelTrigger = "hover" | "click";
 export type WeekStart = "monday" | "sunday";
 export type CompletedTodoMode = "keep" | "bottom" | "hide";
@@ -85,6 +86,8 @@ export interface AppSettings {
   timerSound: boolean;
   doNotDisturb: boolean;
   transparentTaskbar: boolean;
+  reserveTopSpace: boolean;
+  islandStyle: IslandStyle;
   modules: ModuleToggles;
   monitor: MonitorSettings;
   planner: PlannerSettings;
@@ -156,6 +159,8 @@ export function defaultSettings(): AppSettings {
     timerSound: true,
     doNotDisturb: false,
     transparentTaskbar: true,
+    reserveTopSpace: true,
+    islandStyle: "notch",
     modules: {
       media: true, agents: true, notes: true, status: true,
       clipboard: true, timer: true, shelf: true, routines: true,

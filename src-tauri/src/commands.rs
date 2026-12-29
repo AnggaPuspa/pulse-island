@@ -42,6 +42,7 @@ pub fn save_settings(
     if let Some(window) = app.get_webview_window("main") {
         let (width, height) = crate::features::pill::pointer_state::last_logical_size();
         crate::features::pill::placement::place_pill(&window, &settings, width, height);
+        crate::features::pill::appbar::sync_for_window(&window, &settings, is_fullscreen_busy());
     }
     Ok(())
 }

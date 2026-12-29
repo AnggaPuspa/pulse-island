@@ -1,4 +1,6 @@
 pub mod activate;
+pub mod appbar;
+pub mod appbar_rules;
 pub mod chrome_metrics;
 pub mod display_power;
 #[cfg(windows)]

@@ -125,6 +125,24 @@ pub fn apply_round_region(hwnd_raw: isize, width: i32, height: i32, radius: i32)
     }
 }
 
+#[cfg(windows)]
+pub fn apply_notch_region(hwnd_raw: isize, width: i32, height: i32, radius: i32) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Gdi::{
+        CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_AND,
+    };
+    unsafe {
+        let hwnd = HWND(hwnd_raw as *mut _);
+        let round = CreateRoundRectRgn(0, -radius, width + 1, height + 1, radius, radius);
+        let clip = CreateRectRgn(0, 0, width + 1, height + 1);
+        let dst = CreateRectRgn(0, 0, 0, 0);
+        CombineRgn(Some(dst), Some(round), Some(clip), RGN_AND);
+        let _ = DeleteObject(round.into());
+        let _ = DeleteObject(clip.into());
+        let _ = SetWindowRgn(hwnd, Some(dst), true);
+    }
+}
+
 #[cfg(not(windows))]
 pub fn apply_overlay_style(_hwnd_raw: isize, _no_activate: bool) {}
 
@@ -140,6 +158,9 @@ pub fn set_click_through(_hwnd_raw: isize, enabled: bool) {
 
 #[cfg(not(windows))]
 pub fn apply_round_region(_hwnd_raw: isize, _width: i32, _height: i32, _radius: i32) {}
+
+#[cfg(not(windows))]
+pub fn apply_notch_region(_hwnd_raw: isize, _width: i32, _height: i32, _radius: i32) {}
 
 #[cfg(not(windows))]
 pub fn hide_resize_borders(_hwnd_raw: isize) {}

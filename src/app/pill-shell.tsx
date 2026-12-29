@@ -7,9 +7,10 @@ import type { PillShellProps } from "./pill-shell-types";
 export function PillShell(props: PillShellProps) {
   const phase = props.pill.snapshot.phase;
   const interactive = phase !== "panel" && phase !== "note";
+  const notchClass = props.model.settings.islandStyle === "notch" ? " pi-style-notch" : "";
   return (
     <div
-      className={`pi-shell pi-phase-${phase}`}
+      className={`pi-shell pi-phase-${phase}${notchClass}`}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-label="PulseIsland"

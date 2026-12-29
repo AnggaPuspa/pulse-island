@@ -44,5 +44,6 @@ fn rehome_inner(app: &tauri::AppHandle) {
         || !pill_is_home(&window, &settings, width, height);
     if needs_home {
         place_now(&window, &settings, width, height);
+        crate::features::pill::appbar::sync_for_window(&window, &settings, false);
     }
 }

@@ -46,6 +46,7 @@ pub fn run() {
                     state.planner.stop();
                 }
                 features::pill::win_drop_target::revoke_drop_targets();
+                features::pill::appbar::shutdown();
                 features::taskbar::restore_taskbar();
             }
         });

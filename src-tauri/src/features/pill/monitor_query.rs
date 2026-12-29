@@ -1,3 +1,4 @@
+use crate::features::pill::appbar_rules::effective_top_offset;
 use crate::features::pill::monitor_home::{near_home, pill_position, rects_overlap, ScreenBox};
 use crate::features::settings::types::AppSettings;
 use tauri::WebviewWindow;
@@ -80,7 +81,7 @@ pub fn pill_is_home(window: &WebviewWindow, settings: &AppSettings, width: f64, 
         width,
         height,
         &settings.anchor,
-        settings.top_offset_px,
+        effective_top_offset(&settings.island_style, settings.top_offset_px),
     );
     let Ok(position) = window.outer_position() else {
         return false;

@@ -53,6 +53,7 @@ fn prepare_pill(app: &tauri::App, settings: &features::settings::types::AppSetti
         features::clipboard::listen::start_clipboard_watch(hwnd.0 as isize);
     }
     place_pill(&window, settings, 185.0, 32.0);
+    features::pill::appbar::sync_for_window(&window, settings, false);
     store_pill_hwnd(app, &window);
     if let Ok(hwnd) = window.hwnd() {
         features::pill::virtual_desktop::start_and_pin(hwnd.0 as isize);
