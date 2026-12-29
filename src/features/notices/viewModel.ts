@@ -1,14 +1,16 @@
 import type { NoticeItem } from "./types";
 
+export type NoticeFilter = "all" | "apps" | "agents";
+
 export function formatRelativeTime(timestampMs: number, nowMs: number): string {
   const diffSec = Math.max(0, Math.floor((nowMs - timestampMs) / 1000));
   if (diffSec < 60) return "Baru saja";
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} mnt`;
+  if (diffMin < 60) return `${diffMin} mnt lalu`;
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} jam`;
+  if (diffHour < 24) return `${diffHour} jam lalu`;
   const diffDay = Math.floor(diffHour / 24);
-  return `${diffDay} hr`;
+  return `${diffDay} hr lalu`;
 }
 
 export function unreadStack(items: readonly NoticeItem[], limit = 3): NoticeItem[] {
@@ -22,6 +24,32 @@ export function unreadStack(items: readonly NoticeItem[], limit = 3): NoticeItem
     if (picked.length >= limit) break;
   }
   return picked.reverse();
+}
+
+export function filterNotices(
+  items: readonly NoticeItem[],
+  filter: NoticeFilter,
+  unreadOnly: boolean,
+): NoticeItem[] {
+  return items.filter((item) => {
+    if (unreadOnly && item.read) return false;
+    if (filter === "apps") return item.source === "windows";
+    if (filter === "agents") return item.source === "agent";
+    return true;
+  });
+}
+
+export function countToday(items: readonly NoticeItem[], nowMs: number): number {
+  const d = new Date(nowMs);
+  const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return items.filter((item) => item.receivedAt >= startOfDay).length;
+}
+
+export function sourceLabel(source: string): string {
+  if (source === "agent") return "Agent";
+  if (source === "planner") return "Planner";
+  if (source === "timer") return "Timer";
+  return "Windows";
 }
 
 export function appInitial(name: string): string {

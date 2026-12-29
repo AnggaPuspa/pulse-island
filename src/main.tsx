@@ -15,6 +15,8 @@ import "./app/panel-clipboard-settings.css";
 import "./app/panel-monitor.css";
 import "./app/panel-planner.css";
 import "./app/panel-notices.css";
+import "./app/panel-notices-detail.css";
+import "./app/panel-notices-list.css";
 import "./app/panel-agents.css";
 import "./app/panel-settings.css";
 

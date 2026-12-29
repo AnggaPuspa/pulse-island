@@ -9,7 +9,7 @@ export interface NoticeItem {
   receivedAt: number;
   read: boolean;
   otp?: string;
-  source: "windows" | "agent" | "planner";
+  source: "windows" | "agent" | "planner" | "timer";
   missed?: boolean;
 }
 

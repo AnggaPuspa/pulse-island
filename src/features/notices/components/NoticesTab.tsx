@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
-import { BodyText } from "../../../shared/design/typography/BodyText";
-import { Heading } from "../../../shared/design/typography/Heading";
+import { useEffect, useMemo, useState } from "react";
 import type { NoticeAppRule } from "../../settings/logic/settings-types";
 import type { NoticesSnapshot } from "../types";
-import { accessStatusLabel } from "../viewModel";
-import { NoticeRow } from "./NoticeRow";
+import { accessStatusLabel, countToday, filterNotices, type NoticeFilter } from "../viewModel";
+import { NoticeDetail } from "./NoticeDetail";
+import { NoticeMasterPane } from "./NoticeMasterPane";
 
 interface NoticesTabProps {
   snapshot: NoticesSnapshot;
@@ -24,8 +23,12 @@ interface NoticesTabProps {
 
 export function NoticesTab(props: NoticesTabProps) {
   const { snapshot } = props;
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<NoticeFilter>("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [copiedOtpId, setCopiedOtpId] = useState<string | null>(null);
+  const [copiedBodyId, setCopiedBodyId] = useState<string | null>(null);
+  const [addedState, setAddedState] = useState<{ id: string; kind: "event" | "todo" } | null>(null);
   const [removeNote, setRemoveNote] = useState<string | null>(null);
   const nowMs = Date.now();
 
@@ -33,6 +36,15 @@ export function NoticesTab(props: NoticesTabProps) {
     props.onRefresh();
   }, []);
 
+  const visibleItems = useMemo(
+    () => filterNotices(snapshot.items, filter, unreadOnly),
+    [snapshot.items, filter, unreadOnly],
+  );
+  const selected = useMemo(
+    () => visibleItems.find((i) => i.id === selectedId) ?? visibleItems[0] ?? null,
+    [visibleItems, selectedId],
+  );
+  const todayTotal = useMemo(() => countToday(snapshot.items, nowMs), [snapshot.items, nowMs]);
   const needsPermission = snapshot.access.status !== "allowed";
 
   const handleRemove = (id: string) => {
@@ -48,76 +60,74 @@ export function NoticesTab(props: NoticesTabProps) {
   };
 
   return (
-    <section className="pi-tab pi-notices-tab">
-      <div className="pi-tab-header">
-        <Heading>Notifikasi</Heading>
-        {snapshot.items.length > 0 ? (
-          <div className="pi-notice-header-actions">
-            <button type="button" className="pi-chip-mini" onClick={() => props.onMarkRead([])}>
-              Tandai baca
-            </button>
-            <button type="button" className="pi-chip-mini" onClick={props.onClear}>
-              Hapus semua
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      {removeNote ? <div className="pi-caption pi-color-warning">{removeNote}</div> : null}
-
+    <section className="pi-notices-shell">
       {needsPermission ? (
         <div className="pi-notice-banner">
-          <div className="pi-caption">
+          <span className="pi-caption">
             Akses notifikasi Windows: <strong>{accessStatusLabel(snapshot.access.status)}</strong>
-          </div>
+          </span>
           <div className="pi-notice-header-actions">
             {snapshot.access.status === "unspecified" ? (
-              <button type="button" className="pi-btn pi-btn-primary pi-btn-xs" onClick={props.onRequestAccess}>
+              <button type="button" className="pi-chip-mini pi-chip-mini-accent" onClick={props.onRequestAccess}>
                 Izinkan
               </button>
             ) : null}
             <button type="button" className="pi-chip-mini" onClick={props.onOpenPrivacy}>
-              Buka Pengaturan Windows
+              Pengaturan Windows
             </button>
           </div>
         </div>
       ) : null}
 
-      {!snapshot.access.livePush && !needsPermission ? (
-        <div className="pi-caption pi-text-tertiary">
-          Mode baca saat panel dibuka (pemicu real-time tidak tersedia).
-        </div>
-      ) : null}
+      {removeNote ? <div className="pi-caption pi-color-warning">{removeNote}</div> : null}
 
-      {snapshot.items.length === 0 ? (
-        <BodyText muted>Belum ada notifikasi baru.</BodyText>
-      ) : (
-        <ul className="pi-list pi-notice-list">
-          {snapshot.items.map((item) => (
-            <NoticeRow
-              key={item.id}
-              item={item}
-              nowMs={nowMs}
-              expanded={expandedId === item.id}
-              copied={copiedId === item.id}
-              rule={props.appRules?.[item.appId] ?? "allow"}
-              onToggleExpand={() => setExpandedId((cur) => (cur === item.id ? null : item.id))}
-              onMarkRead={() => props.onMarkRead([item.id])}
-              onRemove={() => handleRemove(item.id)}
-              onCopyOtp={() => {
-                props.onCopyOtp(item.id);
-                setCopiedId(item.id);
-                window.setTimeout(() => setCopiedId(null), 1200);
-              }}
-              onCopyBody={() => props.onCopyBody(item.body || item.title)}
-              onAddTodo={() => props.onAddToPlanner(item.id, "todo")}
-              onAddEvent={() => props.onAddToPlanner(item.id, "event")}
-              onOpenApp={props.onOpenApp ? () => props.onOpenApp?.(item.appId) : undefined}
-              onCycleRule={props.onSetAppRule ? (next) => props.onSetAppRule?.(item.appId, next) : undefined}
-            />
-          ))}
-        </ul>
-      )}
+      <div className="pi-notice-split">
+        <NoticeDetail
+          item={selected}
+          isLatest={Boolean(selected && visibleItems[0]?.id === selected.id)}
+          nowMs={nowMs}
+          rule={selected ? (props.appRules?.[selected.appId] ?? "allow") : "allow"}
+          copiedOtp={Boolean(selected && copiedOtpId === selected.id)}
+          copiedBody={Boolean(selected && copiedBodyId === selected.id)}
+          addedKind={selected && addedState?.id === selected.id ? addedState.kind : null}
+          onMarkRead={() => selected && props.onMarkRead([selected.id])}
+          onRemove={() => selected && handleRemove(selected.id)}
+          onCopyOtp={() => {
+            if (!selected) return;
+            props.onCopyOtp(selected.id);
+            setCopiedOtpId(selected.id);
+            window.setTimeout(() => setCopiedOtpId(null), 1200);
+          }}
+          onCopyBody={() => {
+            if (!selected) return;
+            props.onCopyBody(selected.body || selected.title);
+            setCopiedBodyId(selected.id);
+            window.setTimeout(() => setCopiedBodyId(null), 1200);
+          }}
+          onAddToPlanner={(kind) => {
+            if (!selected) return;
+            props.onAddToPlanner(selected.id, kind);
+            setAddedState({ id: selected.id, kind });
+            window.setTimeout(() => setAddedState(null), 1600);
+          }}
+          onOpenApp={selected && props.onOpenApp ? () => props.onOpenApp?.(selected.appId) : undefined}
+          onCycleRule={selected && props.onSetAppRule ? (next) => props.onSetAppRule?.(selected.appId, next) : undefined}
+        />
+
+        <NoticeMasterPane
+          items={visibleItems}
+          todayTotal={todayTotal}
+          nowMs={nowMs}
+          selectedId={selected?.id ?? null}
+          filter={filter}
+          unreadOnly={unreadOnly}
+          onSelect={setSelectedId}
+          onFilter={setFilter}
+          onToggleUnread={() => setUnreadOnly((v) => !v)}
+          onMarkAllRead={() => props.onMarkRead([])}
+          onClearAll={props.onClear}
+        />
+      </div>
     </section>
   );
 }
