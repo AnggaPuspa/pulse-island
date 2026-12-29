@@ -22,6 +22,7 @@ interface NoticeDetailProps {
   onCopyOtp: () => void;
   onCopyBody: () => void;
   onAddToPlanner: (kind: "event" | "todo") => void;
+  onResetFilters?: () => void;
   onOpenApp?: () => void;
   onCycleRule?: (next: NoticeAppRule) => void;
 }
@@ -30,9 +31,17 @@ export function NoticeDetail(props: NoticeDetailProps) {
   const { item, isLatest, nowMs, rule } = props;
   if (!item) {
     return (
-      <div className="pi-notice-detail pi-notice-detail-empty">
-        <AppIcon name="bell" size={20} className="pi-text-tertiary" />
-        <span className="pi-caption pi-text-tertiary">Pilih notifikasi untuk melihat detail</span>
+      <div className="pi-notice-detail pi-notice-detail-empty" role="status">
+        <span className="pi-notice-empty-badge">
+          <AppIcon name="bell" size={18} className="pi-text-secondary" />
+        </span>
+        <span className="pi-label-strong">Tidak ada yang cocok</span>
+        <span className="pi-caption pi-text-tertiary">Ubah filter untuk melihat notifikasi lain.</span>
+        {props.onResetFilters ? (
+          <button type="button" className="pi-chip-mini" onClick={props.onResetFilters}>
+            Reset filter
+          </button>
+        ) : null}
       </div>
     );
   }

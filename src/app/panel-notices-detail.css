@@ -26,6 +26,43 @@
   align-items: center;
   justify-content: center;
   text-align: center;
+  gap: var(--pi-space-8);
+}
+
+.pi-notice-zero {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pi-space-8);
+  text-align: center;
+  padding: var(--pi-space-16);
+}
+
+.pi-notice-empty-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-surface-raised);
+  border: var(--pi-hairline) solid var(--pi-stroke-subtle);
+}
+
+.pi-notice-zero-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--pi-weight-semibold);
+  color: var(--pi-text-primary);
+}
+
+.pi-notice-zero-desc {
+  margin: 0;
+  max-width: 340px;
+  line-height: 1.45;
 }
 
 .pi-notice-detail-meta {

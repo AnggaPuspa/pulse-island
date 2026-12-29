@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AppIcon } from "../../../shared/design/icons/AppIcon";
 import type { NoticeAppRule } from "../../settings/logic/settings-types";
 import type { NoticesSnapshot } from "../types";
 import { accessStatusLabel, countToday, filterNotices, type NoticeFilter } from "../viewModel";
@@ -46,6 +47,10 @@ export function NoticesTab(props: NoticesTabProps) {
   );
   const todayTotal = useMemo(() => countToday(snapshot.items, nowMs), [snapshot.items, nowMs]);
   const needsPermission = snapshot.access.status !== "allowed";
+  const resetFilters = () => {
+    setFilter("all");
+    setUnreadOnly(false);
+  };
 
   const handleRemove = (id: string) => {
     const res = props.onRemove(id);
@@ -58,6 +63,54 @@ export function NoticesTab(props: NoticesTabProps) {
       });
     }
   };
+
+  if (snapshot.items.length === 0) {
+    return (
+      <section className="pi-notices-shell">
+        <div className="pi-notice-master-head">
+          <div className="pi-notice-master-title">
+            <span className="pi-notice-heading">Notifikasi</span>
+            <span className="pi-caption pi-text-tertiary pi-tabular pi-nowrap">0 hari ini</span>
+          </div>
+          <button
+            type="button"
+            className="pi-icon-mini"
+            title="Segarkan notifikasi"
+            aria-label="Segarkan notifikasi"
+            onClick={props.onRefresh}
+          >
+            <AppIcon name="rotate-ccw" size={14} />
+          </button>
+        </div>
+
+        <div className="pi-notice-zero" role="status">
+          <span className="pi-notice-empty-badge">
+            <AppIcon name="bell" size={20} className="pi-text-secondary" />
+          </span>
+          <h3 className="pi-notice-zero-title">
+            {needsPermission ? "Akses notifikasi belum aktif" : "Belum ada notifikasi"}
+          </h3>
+          <p className="pi-caption pi-text-tertiary pi-notice-zero-desc">
+            {needsPermission
+              ? `Status akses Windows: ${accessStatusLabel(snapshot.access.status)}. Izinkan akses agar notifikasi dan kode OTP masuk ke sini.`
+              : "Semua beres. Notifikasi Windows, aktivitas agent, dan pengingat akan muncul di sini."}
+          </p>
+          {needsPermission ? (
+            <div className="pi-notice-header-actions">
+              {snapshot.access.status === "unspecified" ? (
+                <button type="button" className="pi-chip-mini pi-chip-mini-accent" onClick={props.onRequestAccess}>
+                  Izinkan akses
+                </button>
+              ) : null}
+              <button type="button" className="pi-chip-mini" onClick={props.onOpenPrivacy}>
+                Buka Pengaturan Windows
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="pi-notices-shell">
@@ -110,6 +163,7 @@ export function NoticesTab(props: NoticesTabProps) {
             setAddedState({ id: selected.id, kind });
             window.setTimeout(() => setAddedState(null), 1600);
           }}
+          onResetFilters={resetFilters}
           onOpenApp={selected && props.onOpenApp ? () => props.onOpenApp?.(selected.appId) : undefined}
           onCycleRule={selected && props.onSetAppRule ? (next) => props.onSetAppRule?.(selected.appId, next) : undefined}
         />
@@ -124,6 +178,7 @@ export function NoticesTab(props: NoticesTabProps) {
           onSelect={setSelectedId}
           onFilter={setFilter}
           onToggleUnread={() => setUnreadOnly((v) => !v)}
+          onResetFilters={resetFilters}
           onMarkAllRead={() => props.onMarkRead([])}
           onClearAll={props.onClear}
         />
