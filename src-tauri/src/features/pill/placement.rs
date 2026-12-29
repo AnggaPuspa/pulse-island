@@ -1,5 +1,7 @@
 use crate::features::pill::appbar_rules::{effective_top_offset, is_notch_style};
-use crate::features::pill::chrome_metrics::compute_physical_chrome_metrics;
+use crate::features::pill::chrome_metrics::{
+    compute_notch_chrome_metrics, compute_physical_chrome_metrics,
+};
 use crate::features::pill::monitor_home::pill_position;
 use crate::features::pill::monitor_query::{home_monitor, screen_box};
 use crate::features::pill::overlay::set_overlay_phase;
@@ -48,7 +50,11 @@ fn apply_native_chrome(
     is_notch: bool,
 ) {
     if let Ok(hwnd) = window.hwnd() {
-        let metrics = compute_physical_chrome_metrics(width, height, scale);
+        let metrics = if is_notch {
+            compute_notch_chrome_metrics(width, height, scale)
+        } else {
+            compute_physical_chrome_metrics(width, height, scale)
+        };
         window_style::apply_overlay_style(hwnd.0 as isize, no_activate);
         crate::features::pill::activate::install_no_steal_subclass(hwnd.0 as isize);
         window_style::hide_resize_borders(hwnd.0 as isize);

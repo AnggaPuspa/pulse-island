@@ -1,4 +1,5 @@
 pub const CAPSULE_MAX_HEIGHT_LOGICAL_PX: f64 = 56.0;
+pub const NOTCH_CORNER_DIAMETER_LOGICAL_PX: f64 = 28.0;
 pub const PANEL_CORNER_DIAMETER_LOGICAL_PX: f64 = 48.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +14,23 @@ pub fn compute_physical_chrome_metrics(
     height: f64,
     scale: f64,
 ) -> PhysicalChromeMetrics {
+    compute_metrics_with_compact_corner(width, height, scale, height.max(0.0))
+}
+
+pub fn compute_notch_chrome_metrics(
+    width: f64,
+    height: f64,
+    scale: f64,
+) -> PhysicalChromeMetrics {
+    compute_metrics_with_compact_corner(width, height, scale, NOTCH_CORNER_DIAMETER_LOGICAL_PX)
+}
+
+fn compute_metrics_with_compact_corner(
+    width: f64,
+    height: f64,
+    scale: f64,
+    compact_corner_logical: f64,
+) -> PhysicalChromeMetrics {
     let effective_scale = if scale > 0.0 && scale.is_finite() {
         scale
     } else {
@@ -23,7 +41,7 @@ pub fn compute_physical_chrome_metrics(
     let physical_w = (safe_w * effective_scale).round() as i32;
     let physical_h = (safe_h * effective_scale).round() as i32;
     let logical_corner = if safe_h <= CAPSULE_MAX_HEIGHT_LOGICAL_PX {
-        safe_h
+        compact_corner_logical
     } else {
         PANEL_CORNER_DIAMETER_LOGICAL_PX
     };
@@ -38,7 +56,7 @@ pub fn compute_physical_chrome_metrics(
 
 #[cfg(test)]
 mod tests {
-    use super::{compute_physical_chrome_metrics, PhysicalChromeMetrics};
+    use super::{compute_notch_chrome_metrics, compute_physical_chrome_metrics, PhysicalChromeMetrics};
 
     #[test]
     fn computes_capsule_and_panel_at_scale_100() {
@@ -118,6 +136,15 @@ mod tests {
                 corner_px: 96,
             }
         );
+    }
+
+    #[test]
+    fn computes_notch_corner_diameter_across_dpi() {
+        assert_eq!(compute_notch_chrome_metrics(272.0, 36.0, 1.0).corner_px, 28);
+        assert_eq!(compute_notch_chrome_metrics(272.0, 36.0, 1.25).corner_px, 35);
+        assert_eq!(compute_notch_chrome_metrics(272.0, 36.0, 1.5).corner_px, 42);
+        assert_eq!(compute_notch_chrome_metrics(272.0, 36.0, 2.0).corner_px, 56);
+        assert_eq!(compute_notch_chrome_metrics(640.0, 320.0, 1.0).corner_px, 48);
     }
 
     #[test]

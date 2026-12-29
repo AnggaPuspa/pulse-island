@@ -173,12 +173,22 @@
 }
 
 .pi-style-notch.pi-phase-idle,
-.pi-style-notch.pi-phase-note,
-.pi-style-notch.pi-phase-panel,
 .pi-style-notch .pi-compact,
 .pi-style-notch .pi-peek,
 .pi-style-notch .pi-capsule-secondary {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  border-radius: 0 0 14px 14px;
+  border-top: 0;
+}
+
+.pi-style-notch .pi-compact,
+.pi-style-notch .pi-idle,
+.pi-style-notch .pi-peek {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.pi-style-notch.pi-phase-panel,
+.pi-style-notch.pi-phase-note {
+  border-radius: 0 0 var(--pi-radius-panel) var(--pi-radius-panel);
   border-top: 0;
 }

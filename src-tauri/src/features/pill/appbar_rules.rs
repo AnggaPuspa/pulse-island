@@ -2,7 +2,6 @@ use super::monitor_home::ScreenBox;
 
 pub const NOTCH_RESERVED_LOGICAL_PX: f64 = 38.0;
 pub const CAPSULE_COMPACT_HEIGHT_PX: f64 = 36.0;
-pub const CAPSULE_BOTTOM_GAP_PX: f64 = 2.0;
 pub const MAX_CAPSULE_RESERVED_OFFSET_PX: i32 = 16;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,9 +29,9 @@ pub fn reserved_strip_logical_px(island_style: &str, top_offset_px: i32) -> f64 
     if is_notch_style(island_style) {
         NOTCH_RESERVED_LOGICAL_PX
     } else {
-        CAPSULE_COMPACT_HEIGHT_PX
-            + (top_offset_px.clamp(0, MAX_CAPSULE_RESERVED_OFFSET_PX) as f64)
-            + CAPSULE_BOTTOM_GAP_PX
+        let offset = top_offset_px.clamp(0, MAX_CAPSULE_RESERVED_OFFSET_PX);
+        let bottom_gap = offset.clamp(2, 6) as f64;
+        CAPSULE_COMPACT_HEIGHT_PX + (offset as f64) + bottom_gap
     }
 }
 
@@ -91,8 +90,9 @@ mod tests {
         assert_eq!(effective_top_offset("capsule", -4), 0);
         assert_eq!(effective_top_offset("capsule", 8), 8);
         assert_eq!(reserved_strip_logical_px("capsule", -5), 38.0);
-        assert_eq!(reserved_strip_logical_px("capsule", 8), 46.0);
-        assert_eq!(reserved_strip_logical_px("capsule", 40), 54.0);
+        assert_eq!(reserved_strip_logical_px("capsule", 4), 44.0);
+        assert_eq!(reserved_strip_logical_px("capsule", 8), 50.0);
+        assert_eq!(reserved_strip_logical_px("capsule", 40), 58.0);
     }
 
     #[test]
