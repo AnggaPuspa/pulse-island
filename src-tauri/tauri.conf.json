@@ -14,8 +14,8 @@
       {
         "label": "main",
         "title": "PulseIsland",
-        "width": 108,
-        "height": 32,
+        "width": 124,
+        "height": 34,
         "transparent": true,
         "decorations": false,
         "alwaysOnTop": true,

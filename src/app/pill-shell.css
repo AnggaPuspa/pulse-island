@@ -73,8 +73,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: var(--pi-hit-play);
-  height: var(--pi-hit-play);
+  width: 38px;
+  height: 38px;
   border-radius: var(--pi-radius-compact);
 }
 

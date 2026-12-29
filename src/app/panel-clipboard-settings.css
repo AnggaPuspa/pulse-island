@@ -79,8 +79,8 @@
   font-size: var(--pi-font-body);
 }
 
-.pi-control-input {
-  width: calc(var(--pi-cover-size) * 2.6);
+.pi-setting-row .pi-control-input {
+  width: 200px;
   user-select: text;
 }
 

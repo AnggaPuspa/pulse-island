@@ -66,14 +66,14 @@ export function PlannerTab(props: PlannerTabProps) {
             </IconButton>
           ) : null}
         </div>
-        <div className="pi-segmented" role="tablist" aria-label="Bagian planner">
+        <div className="pi-plan-tabs" role="tablist" aria-label="Bagian planner">
           {(["events", "todos", "note"] as SubView[]).map((id) => (
             <button
               key={id}
               type="button"
               role="tab"
               aria-selected={sub === id}
-              className={sub === id ? "pi-chip pi-chip-active" : "pi-chip"}
+              className={sub === id ? "pi-seg-btn pi-seg-active" : "pi-seg-btn"}
               onClick={() => {
                 setSub(id);
                 setEditing(false);

@@ -11,10 +11,10 @@ interface PlannerEventEditorProps {
 const REMIND_OPTIONS: ReadonlyArray<{ label: string; value: string }> = [
   { label: "Tanpa pengingat", value: "none" },
   { label: "Saat mulai", value: "0" },
-  { label: "5 menit sebelum", value: "5" },
-  { label: "10 menit sebelum", value: "10" },
-  { label: "15 menit sebelum", value: "15" },
-  { label: "30 menit sebelum", value: "30" },
+  { label: "5 mnt sebelum", value: "5" },
+  { label: "10 mnt sebelum", value: "10" },
+  { label: "15 mnt sebelum", value: "15" },
+  { label: "30 mnt sebelum", value: "30" },
   { label: "1 jam sebelum", value: "60" },
   { label: "1 hari sebelum", value: "1440" },
 ];
@@ -70,7 +70,8 @@ export function PlannerEventEditor({ defaultDay, onSave, onCancel }: PlannerEven
         <input type="checkbox" checked={allDay} onChange={(e) => handleToggleAllDay(e.target.checked)} />
         <span>Sepanjang hari</span>
       </label>
-      <div className="pi-plan-grid2">
+      <label className="pi-plan-field">
+        <span className="pi-caption pi-text-tertiary">Mulai</span>
         <input
           className="pi-control-input pi-tabular"
           type={allDay ? "date" : "datetime-local"}
@@ -78,6 +79,9 @@ export function PlannerEventEditor({ defaultDay, onSave, onCancel }: PlannerEven
           value={allDay ? startLocal.split("T")[0] : startLocal}
           onChange={(e) => setStartLocal(allDay ? `${e.target.value}T00:00` : e.target.value)}
         />
+      </label>
+      <label className="pi-plan-field">
+        <span className="pi-caption pi-text-tertiary">Selesai</span>
         <input
           className="pi-control-input pi-tabular"
           type={allDay ? "date" : "datetime-local"}
@@ -85,7 +89,7 @@ export function PlannerEventEditor({ defaultDay, onSave, onCancel }: PlannerEven
           value={allDay ? endLocal.split("T")[0] : endLocal}
           onChange={(e) => setEndLocal(allDay ? `${e.target.value}T23:59` : e.target.value)}
         />
-      </div>
+      </label>
       <div className="pi-plan-grid2">
         <select
           className="pi-control-input"
