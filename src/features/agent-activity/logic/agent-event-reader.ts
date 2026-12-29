@@ -1,6 +1,6 @@
 import type { AgentEvent, AgentName, AgentStatus } from "./agent-types";
 
-const AGENT_NAMES: readonly AgentName[] = ["kiro", "claude-code", "cursor", "codex"];
+const AGENT_NAMES: readonly AgentName[] = ["kiro", "claude-code", "cursor", "codex", "antigravity"];
 const STATUSES: readonly AgentStatus[] = [
   "idle", "running", "working", "approval", "question", "done", "error", "interrupted", "inactive",
 ];

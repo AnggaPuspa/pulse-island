@@ -1,25 +1,57 @@
 import { AppIcon } from "../../../../shared/design/icons/AppIcon";
 import { BodyText } from "../../../../shared/design/typography/BodyText";
 import { Heading } from "../../../../shared/design/typography/Heading";
-import type { AgentSession } from "../../logic/agent-types";
+import type { AgentSession, DetectedTool } from "../../logic/agent-types";
 import { AgentApprovalCard } from "../components/AgentApprovalCard";
 import { AgentQuestionCard } from "../components/AgentQuestionCard";
 
 interface AgentTabProps {
   sessions: AgentSession[];
+  tools?: DetectedTool[];
   nowMs: number;
   onAnswer?: (requestId: string, key: string, answers?: unknown) => void;
   onHandBack?: (requestId: string) => void;
+  onManageHooks?: () => void;
 }
 
-export function AgentTab({ sessions, nowMs, onAnswer, onHandBack }: AgentTabProps) {
+export function AgentTab({ sessions, tools = [], nowMs, onAnswer, onHandBack, onManageHooks }: AgentTabProps) {
+  const needsUpdate = tools.filter((t) => t.hookStatus === "needs-update").length;
+  const installed = tools.filter((t) => t.hookStatus === "installed" || t.hookStatus === "needs-trust").length;
+
   return (
     <section className="pi-tab">
       <div className="pi-tab-header">
         <Heading>AI agent</Heading>
+        {onManageHooks ? (
+          <button type="button" className="pi-chip-mini pi-chip-mini-accent" onClick={onManageHooks}>
+            Kelola Hook
+          </button>
+        ) : null}
       </div>
+      {tools.length > 0 ? (
+        <div className="pi-agent-tool-strip">
+          <span className="pi-caption pi-text-tertiary pi-tabular">
+            {installed}/{tools.length} hook terpasang
+          </span>
+          {needsUpdate > 0 ? (
+            <button type="button" className="pi-badge-warn" onClick={onManageHooks}>
+              {needsUpdate} perlu diperbarui
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {sessions.length === 0 ? (
-        <BodyText muted>Belum ada sesi aktif. Aktifkan hook di Pengaturan › Hook AI Agent.</BodyText>
+        <div className="pi-settings-card pi-agent-empty">
+          <BodyText muted>Belum ada sesi aktif.</BodyText>
+          <span className="pi-caption pi-text-tertiary">
+            Pasang atau perbarui hook tool di Pengaturan › AI Agent untuk melihat status sesi secara live.
+          </span>
+          {onManageHooks ? (
+            <button type="button" className="pi-btn pi-btn-primary" onClick={onManageHooks}>
+              Buka Pengaturan AI Agent
+            </button>
+          ) : null}
+        </div>
       ) : (
         <ul className="pi-list">
           {sessions.map((session) => (
@@ -83,9 +115,7 @@ function SessionBadge({ status }: { status: AgentSession["status"] }) {
       </span>
     );
   }
-  if (status === "question") {
-    return <span className="pi-agent-status pi-color-accent">? Jawab</span>;
-  }
+  if (status === "question") return <span className="pi-agent-status pi-color-accent">? Jawab</span>;
   if (status === "done") {
     return (
       <span className="pi-agent-status pi-color-done">
@@ -102,17 +132,12 @@ function SessionBadge({ status }: { status: AgentSession["status"] }) {
       </span>
     );
   }
-  if (status === "interrupted") {
-    return <span className="pi-agent-status pi-text-tertiary">Dihentikan</span>;
-  }
-  if (status === "idle") {
-    return <span className="pi-agent-status pi-text-muted">Siap</span>;
-  }
+  if (status === "interrupted") return <span className="pi-agent-status pi-text-tertiary">Dihentikan</span>;
+  if (status === "idle") return <span className="pi-agent-status pi-text-muted">Siap</span>;
   return <span className="pi-agent-status pi-text-tertiary">Tidak aktif</span>;
 }
 
 function formatDuration(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}m ${String(seconds % 60).padStart(2, "0")}d`;
+  return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}d`;
 }

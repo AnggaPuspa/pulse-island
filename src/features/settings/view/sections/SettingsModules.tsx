@@ -3,7 +3,7 @@ import type { AppSettings, ModuleToggles } from "../../logic/settings-types";
 
 const MODULES: ReadonlyArray<readonly [keyof ModuleToggles, string]> = [
   ["media", "Musik"],
-  ["agents", "AI"],
+  ["agents", "AI Agent"],
   ["notes", "Catatan"],
   ["status", "Status"],
   ["clipboard", "Clipboard"],
@@ -23,48 +23,34 @@ interface SettingsModulesProps {
 export function SettingsModules({ settings, onChange }: SettingsModulesProps) {
   return (
     <>
-      <div className="pi-settings-group">
-        <div className="pi-group-label">Shortcut & status</div>
+      <div className="pi-settings-card">
+        <div className="pi-group-label">Shortcut & Status</div>
         <TextRow label="Shortcut catatan" value={settings.noteShortcut} onCommit={(noteShortcut) => onChange({ ...settings, noteShortcut })} />
         <TextRow label="Shortcut panel" value={settings.panelShortcut} onCommit={(panelShortcut) => onChange({ ...settings, panelShortcut })} />
         <TextRow label="Health Second Brain" value={settings.statusSecondBrainUrl} onCommit={(statusSecondBrainUrl) => onChange({ ...settings, statusSecondBrainUrl })} />
         <TextRow label="Health Drive" value={settings.statusDriveUrl} onCommit={(statusDriveUrl) => onChange({ ...settings, statusDriveUrl })} />
         <TextRow label="Health pengingat" value={settings.statusReminderUrl} onCommit={(statusReminderUrl) => onChange({ ...settings, statusReminderUrl })} />
-        <div className="pi-setting-row">
-          <span>Suara timer</span>
-          <ToggleSwitch
-            label="Suara timer"
-            checked={settings.timerSound}
-            onChange={(timerSound) => onChange({ ...settings, timerSound })}
-          />
-        </div>
       </div>
-      <div className="pi-settings-group">
-        <div className="pi-group-label">Modul</div>
-        {MODULES.map(([key, label]) => (
-          <div className="pi-setting-row" key={key}>
-            <span>{label}</span>
-            <ToggleSwitch
-              label={`Modul ${label}`}
-              checked={settings.modules[key]}
-              onChange={(checked) => toggleModule(settings, onChange, key, checked)}
-            />
-          </div>
-        ))}
+      <div className="pi-settings-card">
+        <div className="pi-group-label">Modul Aktif</div>
+        <div className="pi-toggle-grid-2">
+          {MODULES.map(([key, label]) => (
+            <div className="pi-setting-row" key={key}>
+              <span>{label}</span>
+              <ToggleSwitch
+                label={`Modul ${label}`}
+                checked={settings.modules[key]}
+                onChange={(checked) => toggleModule(settings, onChange, key, checked)}
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </>
   );
 }
 
-function TextRow({
-  label,
-  value,
-  onCommit,
-}: {
-  label: string;
-  value: string;
-  onCommit: (value: string) => void;
-}) {
+function TextRow({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
   return (
     <div className="pi-setting-row">
       <span>{label}</span>

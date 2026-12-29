@@ -148,6 +148,7 @@ impl Default for AgentsSettings {
         tool_modes.insert("codex".into(), "notify".into());
         tool_modes.insert("cursor".into(), "notify".into());
         tool_modes.insert("kiro".into(), "notify".into());
+        tool_modes.insert("antigravity".into(), "notify".into());
         Self { tool_modes }
     }
 }
@@ -172,6 +173,7 @@ pub fn normalize_tool_key(tool: &str) -> &str {
         "codex" => "codex",
         "cursor" => "cursor",
         "kiro" => "kiro",
+        "antigravity" | "agy" => "antigravity",
         other => other,
     }
 }

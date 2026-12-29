@@ -6,6 +6,7 @@ pub fn normalize_tool(tool: &str) -> String {
         "codex" => "codex".into(),
         "cursor" => "cursor".into(),
         "kiro" => "kiro".into(),
+        "antigravity" | "agy" => "antigravity".into(),
         other => other.to_string(),
     }
 }
@@ -15,7 +16,14 @@ pub fn map_event_state(event_name: &str, notification_type: Option<&str>, tool_n
     let tname = tool_name.unwrap_or("").trim().to_lowercase();
     match ev.as_str() {
         "sessionstart" => "idle",
-        "userpromptsubmit" | "beforesubmitprompt" | "posttooluse" | "subagentstart" | "subagentstop" => "working",
+        "userpromptsubmit"
+        | "beforesubmitprompt"
+        | "posttooluse"
+        | "subagentstart"
+        | "subagentstop"
+        | "preinvocation"
+        | "postinvocation"
+        | "afteragentresponse" => "working",
         "permissionrequest" => "approval",
         "pretooluse" if tname == "askuserquestion" || tname == "request_user_input" => "question",
         "pretooluse" => "working",

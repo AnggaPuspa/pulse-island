@@ -152,6 +152,7 @@ function PanelPhase(props: PillShellProps) {
           onSaveSettings={props.onSaveSettings}
           onNote={(bankId, content) => void props.notes.sendNote(bankId, content)}
           onClipboardSave={(item) => void props.notes.saveClip(item)}
+          onSelectTab={props.pill.onSelectTab}
         />
       </PillPanel>
     </div>

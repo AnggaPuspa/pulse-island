@@ -18,7 +18,7 @@ export function SettingsConnections({
   onChange,
 }: SettingsConnectionsProps) {
   return (
-    <div className="pi-settings-group">
+    <div className="pi-settings-card">
       <div className="pi-group-label">Koneksi</div>
       <SettingsTextRow label="URL Second Brain" value={settings.secondBrainUrl} onValue={(secondBrainUrl) => onChange({ ...settings, secondBrainUrl })} />
       <SettingsPasswordRow label="Token Second Brain" value={tokenDraft} onValue={onTokenDraft} />

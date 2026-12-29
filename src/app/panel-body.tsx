@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { invokeCommand } from "../shared/tauri/invoke-command";
 import { dragShelfFile } from "./drag-shelf-file";
 import type { useAgentsAdmin } from "../features/agent-activity/hooks/use-agents";
@@ -10,7 +10,7 @@ import type { useNotices } from "../features/notices/hooks/use-notices";
 import type { usePlanner } from "../features/planner/hooks/use-planner";
 import { QuickNoteForm } from "../features/quick-note/view/sections/QuickNoteForm";
 import { HomeTab } from "../features/service-status/view/pages/HomeTab";
-import { SettingsTab } from "../features/settings/view/pages/SettingsTab";
+import { SettingsTab, type SettingsSection } from "../features/settings/view/pages/SettingsTab";
 import { ShelfTab } from "../features/shelf/view/pages/ShelfTab";
 import { TimerTab } from "../features/timer/view/pages/TimerTab";
 import type { PanelTab } from "../features/pill/logic/pill-types";
@@ -41,17 +41,24 @@ interface PanelBodyProps {
   onSaveSettings: () => void;
   onNote: (bankId: string, content: string) => void;
   onClipboardSave: (item: ClipboardItem) => void;
+  onSelectTab?: (tab: PanelTab) => void;
 }
 
 export function PanelBody(props: PanelBodyProps) {
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   if (props.tab === "home") return <HomePanel model={props.model} />;
   if (props.tab === "ai") {
     return (
       <AgentTab
         sessions={props.model.sessions}
+        tools={props.agentsAdmin.tools}
         nowMs={Date.now()}
         onAnswer={(id, key, answers) => void props.agentsAdmin.answerRequest(id, key, answers)}
         onHandBack={(id) => void props.agentsAdmin.handBackRequest(id)}
+        onManageHooks={() => {
+          setSettingsSection("agents");
+          props.onSelectTab?.("settings");
+        }}
       />
     );
   }
@@ -63,7 +70,7 @@ export function PanelBody(props: PanelBodyProps) {
   if (props.tab === "notices") return <NoticesPanel model={props.model} notices={props.notices} />;
   if (props.tab === "planner") return <PlannerPanel model={props.model} planner={props.planner} />;
   if (props.tab === "monitor") return <MonitorPanel model={props.model} monitor={props.monitor} />;
-  return <SettingsPanel {...props} />;
+  return <SettingsPanel {...props} section={settingsSection} onSectionChange={setSettingsSection} />;
 }
 
 function HomePanel({ model }: { model: Model }) {
@@ -145,7 +152,9 @@ function ShelfPanel({ model, dragging }: { model: Model; dragging: boolean }) {
   );
 }
 
-function SettingsPanel(props: PanelBodyProps) {
+function SettingsPanel(
+  props: PanelBodyProps & { section: SettingsSection; onSectionChange: (s: SettingsSection) => void },
+) {
   const gpuAdapters = props.monitor.snapshot.gpu.state === "ok"
     ? props.monitor.snapshot.gpu.value.adapters
     : [];
@@ -155,6 +164,8 @@ function SettingsPanel(props: PanelBodyProps) {
       gpuAdapters={gpuAdapters}
       notices={props.notices}
       agentsAdmin={props.agentsAdmin}
+      section={props.section}
+      onSectionChange={props.onSectionChange}
       tokenDraft={props.tokenDraft}
       reminderTokenDraft={props.reminderTokenDraft}
       saved={props.settingsSaved}

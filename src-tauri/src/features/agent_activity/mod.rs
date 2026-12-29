@@ -2,6 +2,7 @@ pub mod commands;
 pub mod event_reader;
 pub mod hook_install;
 pub mod hook_merge;
+pub mod hook_merge_tools;
 pub mod hook_server;
 pub mod pending;
 pub mod pipe_handler;

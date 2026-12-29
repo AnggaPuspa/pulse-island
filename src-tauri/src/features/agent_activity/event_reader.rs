@@ -23,7 +23,7 @@ pub fn read_agent_event(raw: &serde_json::Value) -> AppResult<AgentEvent> {
         }
     }
     let agent = required_text(object.get("agent"), "agent")?;
-    if !["kiro", "claude-code", "cursor", "codex"].contains(&agent.as_str()) {
+    if !["kiro", "claude-code", "cursor", "codex", "antigravity"].contains(&agent.as_str()) {
         return Err(AppError::new(format!("Nama agent tidak dikenali: {agent}.")));
     }
     let status = required_text(object.get("status"), "status")?;

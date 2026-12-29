@@ -1,4 +1,4 @@
-export type AgentName = "kiro" | "claude-code" | "cursor" | "codex";
+export type AgentName = "kiro" | "claude-code" | "cursor" | "codex" | "antigravity";
 
 export type AgentStatus =
   | "idle"
