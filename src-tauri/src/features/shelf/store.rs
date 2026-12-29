@@ -1,0 +1,133 @@
+use crate::app_error::{AppError, AppResult};
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Manager};
+
+const MAX_ITEMS: usize = 30;
+const MAX_AGE_MS: i64 = 24 * 60 * 60 * 1000;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShelfItem {
+    pub id: String,
+    pub name: String,
+    pub stored_path: String,
+    pub created_at_ms: i64,
+}
+
+fn shelf_dir(app: &AppHandle) -> AppResult<PathBuf> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|err| AppError::new(err.to_string()))?
+        .join("shelf");
+    fs::create_dir_all(&dir).map_err(|err| AppError::new(err.to_string()))?;
+    Ok(dir)
+}
+
+fn index_path(app: &AppHandle) -> AppResult<PathBuf> {
+    Ok(shelf_dir(app)?.join("index.json"))
+}
+
+pub fn load_items(app: &AppHandle) -> Vec<ShelfItem> {
+    let items: Vec<ShelfItem> = index_path(app)
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
+    prune(app, items)
+}
+
+pub fn add_paths(app: &AppHandle, paths: Vec<String>) -> AppResult<Vec<ShelfItem>> {
+    let mut items = load_items(app);
+    let dir = shelf_dir(app)?;
+    for path in paths {
+        let source = PathBuf::from(&path);
+        if !source.is_file() {
+            continue;
+        }
+        let name = source
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or("file")
+            .to_string();
+        let id = uuid::Uuid::new_v4().to_string();
+        let stored = dir.join(format!("{id}-{name}"));
+        fs::copy(&source, &stored).map_err(|err| AppError::new(format!("gagal menyalin file rak: {err}")))?;
+        items.insert(
+            0,
+            ShelfItem {
+                id,
+                name,
+                stored_path: stored.to_string_lossy().to_string(),
+                created_at_ms: now_ms(),
+            },
+        );
+    }
+    let overflow = split_overflow(&mut items);
+    delete_copies(&overflow);
+    save_items(app, &items)?;
+    Ok(items)
+}
+
+pub fn remove_item(app: &AppHandle, id: &str) -> AppResult<Vec<ShelfItem>> {
+    let mut items = load_items(app);
+    if let Some(item) = items.iter().find(|item| item.id == id) {
+        let _ = fs::remove_file(&item.stored_path);
+    }
+    items.retain(|item| item.id != id);
+    save_items(app, &items)?;
+    Ok(items)
+}
+
+pub fn clear_shelf(app: &AppHandle) -> AppResult<Vec<ShelfItem>> {
+    for item in load_items(app) {
+        let _ = fs::remove_file(item.stored_path);
+    }
+    save_items(app, &[])?;
+    Ok(Vec::new())
+}
+
+fn prune(app: &AppHandle, items: Vec<ShelfItem>) -> Vec<ShelfItem> {
+    let now = now_ms();
+    let mut kept = Vec::new();
+    let mut dropped = Vec::new();
+    for item in items {
+        let fresh = now.saturating_sub(item.created_at_ms) < MAX_AGE_MS && Path::new(&item.stored_path).exists();
+        if fresh && kept.len() < MAX_ITEMS {
+            kept.push(item);
+        } else {
+            dropped.push(item);
+        }
+    }
+    delete_copies(&dropped);
+    let _ = save_items(app, &kept);
+    kept
+}
+
+fn split_overflow(items: &mut Vec<ShelfItem>) -> Vec<ShelfItem> {
+    if items.len() <= MAX_ITEMS {
+        return Vec::new();
+    }
+    items.split_off(MAX_ITEMS)
+}
+
+fn delete_copies(items: &[ShelfItem]) {
+    for item in items {
+        let _ = fs::remove_file(&item.stored_path);
+    }
+}
+
+fn save_items(app: &AppHandle, items: &[ShelfItem]) -> AppResult<()> {
+    let raw = serde_json::to_string_pretty(items).map_err(|err| AppError::new(err.to_string()))?;
+    fs::write(index_path(app)?, raw).map_err(|err| AppError::new(err.to_string()))
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0)
+}

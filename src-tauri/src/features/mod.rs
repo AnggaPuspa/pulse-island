@@ -1,0 +1,12 @@
+pub mod agent_activity;
+pub mod clipboard;
+pub mod media;
+pub mod pill;
+pub mod quick_note;
+pub mod routines;
+pub mod service_status;
+pub mod settings;
+pub mod shelf;
+pub mod system_monitor;
+pub mod taskbar;
+pub mod timer;

@@ -1,0 +1,90 @@
+.pi-clip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pi-space-8);
+  min-height: var(--pi-row-clip);
+  padding: var(--pi-space-6) var(--pi-space-8);
+  border-radius: var(--pi-radius-chip);
+}
+
+.pi-clip-row:hover {
+  background: var(--pi-surface-hover);
+}
+
+.pi-clip-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-2);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.pi-clip-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--pi-space-6);
+}
+
+.pi-kind-tag {
+  font-size: var(--pi-font-caption);
+  font-weight: var(--pi-weight-semibold);
+  color: var(--pi-accent);
+}
+
+.pi-clip-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--pi-font-body);
+  line-height: var(--pi-line-body);
+  color: var(--pi-text-primary);
+}
+
+.pi-clip-thumb {
+  max-width: calc(var(--pi-cover-size) * 2);
+  max-height: var(--pi-row-clip);
+  border-radius: var(--pi-radius-input);
+  object-fit: cover;
+}
+
+.pi-clip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pi-space-2);
+  opacity: 0;
+}
+
+.pi-clip-row:hover .pi-clip-actions,
+.pi-clip-row:focus-within .pi-clip-actions {
+  opacity: 1;
+}
+
+.pi-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-6);
+}
+
+.pi-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-space-12);
+  min-height: var(--pi-search-height);
+  font-size: var(--pi-font-body);
+}
+
+.pi-control-input {
+  width: calc(var(--pi-cover-size) * 2.6);
+  user-select: text;
+}
+
+.pi-input-num {
+  width: calc(var(--pi-cover-size) * 1.1);
+  text-align: right;
+}

@@ -1,0 +1,91 @@
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  Archive,
+  Battery,
+  BatteryCharging,
+  BookmarkPlus,
+  Bot,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clipboard,
+  Clock,
+  Copy,
+  Cpu,
+  ExternalLink,
+  File,
+  FileText,
+  HardDrive,
+  House,
+  Image,
+  Music,
+  NotebookPen,
+  Pause,
+  Play,
+  RotateCcw,
+  Search,
+  Settings,
+  SkipBack,
+  SkipForward,
+  Thermometer,
+  Timer,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+
+const ICON_MAP = {
+  house: House,
+  bot: Bot,
+  music: Music,
+  "notebook-pen": NotebookPen,
+  clipboard: Clipboard,
+  timer: Timer,
+  archive: Archive,
+  activity: Activity,
+  settings: Settings,
+  cpu: Cpu,
+  "hard-drive": HardDrive,
+  battery: Battery,
+  "battery-charging": BatteryCharging,
+  thermometer: Thermometer,
+  "chevron-down": ChevronDown,
+  "chevron-right": ChevronRight,
+  play: Play,
+  pause: Pause,
+  "skip-back": SkipBack,
+  "skip-forward": SkipForward,
+  check: Check,
+  "check-circle": CheckCircle2,
+  "alert-circle": AlertCircle,
+  "alert-triangle": AlertTriangle,
+  clock: Clock,
+  search: Search,
+  copy: Copy,
+  bookmark: BookmarkPlus,
+  trash: Trash2,
+  "external-link": ExternalLink,
+  "rotate-ccw": RotateCcw,
+  file: File,
+  "file-text": FileText,
+  image: Image,
+} satisfies Record<string, LucideIcon>;
+
+export type AppIconName = keyof typeof ICON_MAP;
+
+export type AppIconSize = 14 | 16 | 18 | 20;
+
+interface AppIconProps {
+  name: AppIconName;
+  size?: AppIconSize;
+  className?: string;
+}
+
+const STROKE_WIDTH = 1.75;
+
+export function AppIcon({ name, size = 16, className }: AppIconProps) {
+  const Icon = ICON_MAP[name];
+  return <Icon size={size} strokeWidth={STROKE_WIDTH} className={className} aria-hidden="true" />;
+}

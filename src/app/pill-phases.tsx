@@ -1,0 +1,128 @@
+import { useEffect } from "react";
+import { PillCompact } from "../features/pill/view/sections/PillCompact";
+import { PillIdle } from "../features/pill/view/sections/PillIdle";
+import { PillPeek } from "../features/pill/view/sections/PillPeek";
+import { PillPanel } from "../features/pill/view/pages/PillPanel";
+import { QuickNoteForm } from "../features/quick-note/view/sections/QuickNoteForm";
+import { runningSessions } from "../features/agent-activity/logic/agent-session-store";
+import { anyServiceDown } from "../features/service-status/logic/service-status";
+import { startTimer } from "../features/timer/logic/timer-engine";
+import { invokeCommand } from "../shared/tauri/invoke-command";
+import { PanelBody } from "./panel-body";
+import type { PillShellProps } from "./pill-shell-types";
+
+export function PillPhases(props: PillShellProps) {
+  const phase = props.pill.snapshot.phase;
+  if (phase === "idle") return <IdlePhase {...props} />;
+  if (phase === "compact") return <CompactPhase {...props} />;
+  if (phase === "peek") return <PeekPhase {...props} />;
+  if (phase === "note") return <NotePhase {...props} />;
+  if (phase === "panel") return <PanelPhase {...props} />;
+  return null;
+}
+
+function IdlePhase({ model }: PillShellProps) {
+  const clockLabel = new Date().toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return <PillIdle alert={anyServiceDown(model.services)} clockLabel={clockLabel} />;
+}
+
+function CompactPhase({ model, pill }: PillShellProps) {
+  return (
+    <PillCompact
+      activities={pill.activities}
+      onTimerBreak={() =>
+        model.setTimer((current) => startTimer(current, Date.now(), current.breakMs, "Istirahat"))
+      }
+      onTimerContinue={() =>
+        model.setTimer((current) => startTimer(current, Date.now(), current.durationMs, current.label))
+      }
+    />
+  );
+}
+
+function PeekPhase({ model, pill }: PillShellProps) {
+  const agentLabel = runningSessions(model.sessions)[0]?.agent ?? "";
+  return (
+    <PillPeek
+      hasMedia={model.settings.modules.media && model.media.hasSession}
+      playing={model.media.playing}
+      agentLabel={model.settings.modules.agents ? agentLabel : ""}
+      onPrev={() => void invokeCommand("media_previous")}
+      onToggle={() => void invokeCommand("media_toggle")}
+      onNext={() => void invokeCommand("media_next")}
+      onNote={pill.onOpenNote}
+    />
+  );
+}
+
+function NotePhase(props: PillShellProps) {
+  const { model, pill, notes } = props;
+  useEffect(() => {
+    void model.refreshNative();
+  }, [model.refreshNative]);
+  return (
+    <QuickNoteForm
+      banks={model.banks}
+      bankId={props.noteBank || model.settings.defaultBank}
+      content={props.noteDraft}
+      queueCount={model.queueCount}
+      autoFocus
+      compact
+      sent={props.noteSent}
+      onBank={props.onNoteBank}
+      onContent={props.onNoteDraft}
+      onSubmit={(bankId, content) => void notes.sendNote(bankId, content)}
+      onCancel={() => {
+        props.onNoteDraft("");
+        pill.onClose();
+        void invokeCommand("restore_focus");
+      }}
+    />
+  );
+}
+
+function PanelPhase(props: PillShellProps) {
+  return (
+    <div onClick={(event) => event.stopPropagation()} style={{ height: "100%" }}>
+      <PillPanel tab={props.pill.snapshot.tab} onSelectTab={props.pill.onSelectTab} enabled={panelTabs(props)}>
+        <PanelBody
+          tab={props.pill.snapshot.tab}
+          model={props.model}
+          monitor={props.monitor}
+          noteBank={props.noteBank}
+          noteDraft={props.noteDraft}
+          noteSent={props.noteSent}
+          shelfDragging={props.shelfDragging}
+          settingsSaved={props.settingsSaved}
+          onNoteBank={props.onNoteBank}
+          onNoteDraft={props.onNoteDraft}
+          tokenDraft={props.tokenDraft}
+          reminderTokenDraft={props.reminderTokenDraft}
+          onTokenDraft={props.onTokenDraft}
+          onReminderTokenDraft={props.onReminderTokenDraft}
+          onSaveSettings={props.onSaveSettings}
+          onNote={(bankId, content) => void props.notes.sendNote(bankId, content)}
+          onClipboardSave={(item) => void props.notes.saveClip(item)}
+        />
+      </PillPanel>
+    </div>
+  );
+}
+
+function panelTabs({ model }: PillShellProps) {
+  return {
+    home: true,
+    settings: true,
+    ai: model.settings.modules.agents,
+    music: model.settings.modules.media,
+    notes: model.settings.modules.notes,
+    clipboard: model.settings.modules.clipboard,
+    timer: model.settings.modules.timer,
+    shelf: model.settings.modules.shelf,
+    monitor: model.settings.modules.monitor,
+  };
+}

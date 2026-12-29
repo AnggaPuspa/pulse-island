@@ -1,0 +1,90 @@
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--pi-font-family);
+  font-size: var(--pi-font-body);
+  line-height: var(--pi-line-body);
+  color: var(--pi-text-primary);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: var(--pi-focus-width) solid var(--pi-focus-ring);
+  outline-offset: var(--pi-focus-offset);
+}
+
+.pi-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pi-sr-only {
+  position: absolute;
+  width: var(--pi-hairline);
+  height: var(--pi-hairline);
+  padding: 0;
+  margin: calc(var(--pi-hairline) * -1);
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --pi-morph-ms: var(--pi-fade-ms);
+    --pi-ease-spring: ease;
+    --pi-ease-close: ease;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --pi-surface-island: Canvas;
+    --pi-surface-raised: Canvas;
+    --pi-surface-hover: Highlight;
+    --pi-surface-pressed: Highlight;
+    --pi-surface-selected: Highlight;
+    --pi-stroke-subtle: CanvasText;
+    --pi-stroke-strong: CanvasText;
+    --pi-text-primary: CanvasText;
+    --pi-text-secondary: CanvasText;
+    --pi-text-tertiary: CanvasText;
+    --pi-text-idle: CanvasText;
+    --pi-accent: Highlight;
+    --pi-focus-ring: Highlight;
+  }
+}

@@ -1,0 +1,105 @@
+.pi-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pi-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--pi-space-16);
+  scrollbar-width: thin;
+  scrollbar-color: var(--pi-stroke-subtle) transparent;
+}
+
+.pi-panel-body::-webkit-scrollbar {
+  width: var(--pi-space-4);
+}
+
+.pi-panel-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pi-panel-body::-webkit-scrollbar-thumb {
+  background: var(--pi-stroke-subtle);
+  border-radius: var(--pi-radius-pill);
+}
+
+.pi-panel-body::-webkit-scrollbar-thumb:hover {
+  background: var(--pi-stroke-strong);
+}
+
+.pi-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: var(--pi-dock-height);
+  padding: 0 var(--pi-space-8);
+  border-top: var(--pi-hairline) solid var(--pi-stroke-subtle);
+  flex-shrink: 0;
+}
+
+.pi-dock-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pi-dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pi-hit-dock);
+  height: var(--pi-hit-dock);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pi-radius-chip);
+  background: transparent;
+  color: var(--pi-text-secondary);
+  transition:
+    background var(--pi-duration-faster) ease,
+    color var(--pi-duration-faster) ease;
+}
+
+.pi-dock-btn:hover {
+  background: var(--pi-surface-hover);
+  color: var(--pi-text-primary);
+}
+
+.pi-dock-btn-active {
+  background: var(--pi-surface-selected);
+  color: var(--pi-text-primary);
+}
+
+.pi-dock-btn-active::after {
+  content: "";
+  position: absolute;
+  bottom: var(--pi-space-2);
+  width: var(--pi-space-12);
+  height: var(--pi-focus-width);
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-accent);
+}
+
+.pi-dock-tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--pi-space-6));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--pi-space-2) var(--pi-space-6);
+  border-radius: var(--pi-radius-input);
+  background: var(--pi-surface-raised);
+  color: var(--pi-text-primary);
+  font-size: var(--pi-font-caption);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.pi-hidden {
+  display: none;
+}

@@ -1,0 +1,75 @@
+import { ToggleSwitch } from "../../../../shared/design/components/switch/ToggleSwitch";
+import { BodyText } from "../../../../shared/design/typography/BodyText";
+import type { AppSettings } from "../../logic/settings-types";
+import type { TaskbarTransparencyStatus } from "../../view_model/use-taskbar-status";
+
+interface SettingsPlacementProps {
+  settings: AppSettings;
+  taskbarStatus?: TaskbarTransparencyStatus | null;
+  onChange: (next: AppSettings) => void;
+}
+
+export function SettingsPlacement({ settings, taskbarStatus, onChange }: SettingsPlacementProps) {
+  return (
+    <div className="pi-settings-group">
+      <div className="pi-group-label">Penempatan</div>
+      <div className="pi-setting-row">
+        <span>Posisi</span>
+        <select
+          className="pi-control-input"
+          aria-label="Posisi pill"
+          value={settings.anchor}
+          onChange={(event) => onChange({ ...settings, anchor: event.target.value as AppSettings["anchor"] })}
+        >
+          <option value="center">Tengah</option>
+          <option value="top-right">Kanan atas</option>
+        </select>
+      </div>
+      <div className="pi-setting-row">
+        <span>Jarak atas (px)</span>
+        <input
+          type="number"
+          className="pi-control-input pi-input-num pi-tabular"
+          aria-label="Jarak atas dalam piksel"
+          value={settings.topOffsetPx}
+          onChange={(event) => onChange({ ...settings, topOffsetPx: Number(event.target.value) })}
+        />
+      </div>
+      <div className="pi-setting-row">
+        <span>Pemicu panel</span>
+        <select
+          className="pi-control-input"
+          aria-label="Pemicu panel"
+          value={settings.panelTrigger}
+          onChange={(event) =>
+            onChange({ ...settings, panelTrigger: event.target.value as AppSettings["panelTrigger"] })
+          }
+        >
+          <option value="click">Klik</option>
+          <option value="hover">Hover</option>
+        </select>
+      </div>
+      <div className="pi-setting-row">
+        <span>Jangan Ganggu</span>
+        <ToggleSwitch
+          label="Jangan Ganggu"
+          checked={settings.doNotDisturb}
+          onChange={(doNotDisturb) => onChange({ ...settings, doNotDisturb })}
+        />
+      </div>
+      <div className="pi-setting-row">
+        <span>Taskbar transparan</span>
+        <ToggleSwitch
+          label="Taskbar transparan"
+          checked={settings.transparentTaskbar}
+          onChange={(transparentTaskbar) => onChange({ ...settings, transparentTaskbar })}
+        />
+      </div>
+      {taskbarStatus ? (
+        <BodyText caption muted>
+          {taskbarStatus.message}
+        </BodyText>
+      ) : null}
+    </div>
+  );
+}

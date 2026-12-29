@@ -1,0 +1,94 @@
+.pi-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: var(--pi-hit-play);
+  height: var(--pi-cover-mini);
+  padding: var(--pi-space-2);
+  border: var(--pi-hairline) solid var(--pi-stroke-strong);
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-surface-raised);
+  transition:
+    background var(--pi-duration-faster) ease,
+    border-color var(--pi-duration-faster) ease;
+}
+
+.pi-switch-on {
+  background: var(--pi-accent);
+  border-color: var(--pi-accent);
+}
+
+.pi-switch-thumb {
+  width: var(--pi-icon-meta);
+  height: var(--pi-icon-meta);
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-text-secondary);
+  transition:
+    transform var(--pi-duration-faster) ease,
+    background var(--pi-duration-faster) ease;
+}
+
+.pi-switch-on .pi-switch-thumb {
+  transform: translateX(var(--pi-space-16));
+  background: var(--pi-text-on-accent);
+}
+
+.pi-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--pi-icon-meta);
+  height: var(--pi-icon-meta);
+  border: var(--pi-focus-width) solid var(--pi-progress-track);
+  border-top-color: var(--pi-accent);
+  border-radius: var(--pi-radius-pill);
+  animation: pi-spin 900ms linear infinite;
+}
+
+@keyframes pi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pi-eq {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pi-space-2);
+  height: var(--pi-icon-meta);
+  flex-shrink: 0;
+}
+
+.pi-eq span {
+  display: block;
+  width: var(--pi-space-2);
+  height: var(--pi-space-4);
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-text-secondary);
+}
+
+.pi-eq-playing span:nth-child(1) {
+  animation: pi-eq-bar 820ms ease-in-out infinite;
+}
+
+.pi-eq-playing span:nth-child(2) {
+  animation: pi-eq-bar 640ms ease-in-out 120ms infinite;
+}
+
+.pi-eq-playing span:nth-child(3) {
+  animation: pi-eq-bar 760ms ease-in-out 240ms infinite;
+}
+
+.pi-eq-playing span:nth-child(4) {
+  animation: pi-eq-bar 580ms ease-in-out 80ms infinite;
+}
+
+@keyframes pi-eq-bar {
+  0%,
+  100% {
+    height: var(--pi-space-4);
+  }
+  50% {
+    height: var(--pi-icon-meta);
+  }
+}
