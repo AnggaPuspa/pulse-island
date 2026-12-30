@@ -35,12 +35,12 @@ function pushAgent(items: CompactActivity[], input: ActivityInput): void {
   if (!input.modules.agents) return;
   const approval = input.sessions.find((s) => s.status === "approval");
   if (approval) {
-    items.push({ kind: "agent", leftLabel: approval.agent, rightLabel: "Perlu izin", status: "warning" });
+    items.push({ kind: "agent", leftLabel: approval.agent, rightLabel: `${formatAgentDisplayName(approval.agent)} perlu izin`, status: "warning" });
     return;
   }
   const question = input.sessions.find((s) => s.status === "question");
   if (question) {
-    items.push({ kind: "agent", leftLabel: question.agent, rightLabel: "? Jawab", status: "running" });
+    items.push({ kind: "agent", leftLabel: question.agent, rightLabel: `${formatAgentDisplayName(question.agent)} tanya`, status: "running" });
     return;
   }
   const running = runningSessions(input.sessions)[0];
@@ -53,12 +53,14 @@ function pushAgent(items: CompactActivity[], input: ActivityInput): void {
     });
     return;
   }
-  if (visibleErrorBadge(input.sessions)) {
-    items.push({ kind: "agent", leftLabel: "AI", rightLabel: "Error", status: "error" });
+  const err = visibleErrorBadge(input.sessions);
+  if (err) {
+    items.push({ kind: "agent", leftLabel: err.agent, rightLabel: `${formatAgentDisplayName(err.agent)} error`, status: "error" });
     return;
   }
-  if (visibleDoneBadge(input.sessions, input.nowMs)) {
-    items.push({ kind: "agent", leftLabel: "AI", rightLabel: "Selesai", status: "done" });
+  const done = visibleDoneBadge(input.sessions, input.nowMs);
+  if (done) {
+    items.push({ kind: "agent", leftLabel: done.agent, rightLabel: `${formatAgentDisplayName(done.agent)} selesai`, status: "done" });
   }
 }
 
@@ -99,6 +101,18 @@ const RAW_HOOK_EVENTS = new Set([
   "afteragentresponse",
   "unknown",
 ]);
+
+export function formatAgentDisplayName(agent: string): string {
+  const key = agent.trim().toLowerCase();
+  if (key === "antigravity" || key === "agy") return "Antigravity";
+  if (key === "claude-code" || key === "claude") return "Claude Code";
+  if (key === "codex") return "Codex";
+  if (key === "cursor") return "Cursor";
+  if (key === "kiro") return "Kiro";
+  if (key === "grok" || key === "grok-build" || key === "grok-cli") return "Grok";
+  if (!key) return "AI";
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
 
 function formatAgentAction(summary: string): string {
   const clean = summary.trim();

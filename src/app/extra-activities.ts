@@ -1,4 +1,4 @@
-import type { LiveCallSnapshot, NoticesSnapshot } from "../features/notices/types";
+import type { LiveCallSnapshot, NoticeItem, NoticesSnapshot } from "../features/notices/types";
 import type { CompactActivity } from "../features/pill/logic/pill-types";
 import type { CollapsedPlanner } from "../features/planner/types";
 import { formatCollapsedPlannerLabel } from "../features/planner/viewModel";
@@ -26,10 +26,11 @@ export function buildExtraActivities(input: ExtraActivitiesInput): CompactActivi
     });
   }
   if (input.settings.modules.notices && (input.noticesSnapshot.unreadCount > 0 || input.hasActiveToast)) {
+    const aiLabel = detectAiNoticeLabel(input.noticesSnapshot.items);
     extra.push({
       kind: "notice",
       leftLabel: "",
-      rightLabel: `${input.noticesSnapshot.unreadCount}`,
+      rightLabel: aiLabel ?? `${input.noticesSnapshot.unreadCount}`,
       status: "running",
     });
   }
@@ -66,6 +67,34 @@ export function buildExtraActivities(input: ExtraActivitiesInput): CompactActivi
     });
   }
   return extra;
+}
+
+const AI_NOTICE_MATCHERS: ReadonlyArray<{ needle: string; label: string }> = [
+  { needle: "antigravity", label: "Antigravity" },
+  { needle: "codex", label: "Codex" },
+  { needle: "kiro", label: "Kiro" },
+  { needle: "claude", label: "Claude Code" },
+  { needle: "cursor", label: "Cursor" },
+  { needle: "grok", label: "Grok" },
+];
+
+export function detectAiNoticeLabel(items: readonly NoticeItem[]): string | null {
+  for (const item of items) {
+    if (item.read) continue;
+    const origin = `${item.appName} ${item.appId}`.toLowerCase();
+    const matched = AI_NOTICE_MATCHERS.find((m) => origin.includes(m.needle));
+    if (!matched && item.source !== "agent") continue;
+    const aiName = matched?.label ?? (item.appName.trim() || "AI");
+    const text = `${item.title} ${item.body}`.toLowerCase();
+    if (text.includes("error") || text.includes("fail") || text.includes("gagal")) {
+      return `${aiName} error`;
+    }
+    if (text.includes("approval") || text.includes("permission") || text.includes("izin")) {
+      return `${aiName} perlu izin`;
+    }
+    return `${aiName} selesai`;
+  }
+  return null;
 }
 
 function formatCallDuration(totalSec: number): string {

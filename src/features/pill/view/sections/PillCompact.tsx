@@ -184,7 +184,7 @@ function PrimarySlot({
 
 function slotClickHandler(kind: CompactActivity["kind"], onOpenTab?: (tab: PanelTab) => void) {
   if (!onOpenTab) return undefined;
-  const target: PanelTab | null = kind === "notice" ? "notices" : kind === "planner" ? "planner" : null;
+  const target: PanelTab | null = kind === "agent" ? "ai" : kind === "notice" ? "notices" : kind === "planner" ? "planner" : null;
   if (!target) return undefined;
   return (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
