@@ -6,7 +6,7 @@ import { NoticeRow } from "./NoticeRow";
 const FILTERS: ReadonlyArray<{ id: NoticeFilter; label: string }> = [
   { id: "all", label: "Semua" },
   { id: "apps", label: "Apps" },
-  { id: "agents", label: "Agents" },
+  { id: "agents", label: "AI" },
 ];
 
 interface NoticeMasterPaneProps {
@@ -79,9 +79,11 @@ export function NoticeMasterPane(props: NoticeMasterPaneProps) {
               : "pi-notice-unread-btn"
           }
           aria-pressed={props.unreadOnly}
+          title="Hanya yang belum dibaca"
+          aria-label="Hanya yang belum dibaca"
           onClick={props.onToggleUnread}
         >
-          Belum dibaca
+          Baru
         </button>
       </div>
 

@@ -135,6 +135,21 @@ export function NoticesTab(props: NoticesTabProps) {
       {removeNote ? <div className="pi-caption pi-color-warning">{removeNote}</div> : null}
 
       <div className="pi-notice-split">
+        <NoticeMasterPane
+          items={visibleItems}
+          todayTotal={todayTotal}
+          nowMs={nowMs}
+          selectedId={selected?.id ?? null}
+          filter={filter}
+          unreadOnly={unreadOnly}
+          onSelect={setSelectedId}
+          onFilter={setFilter}
+          onToggleUnread={() => setUnreadOnly((v) => !v)}
+          onResetFilters={resetFilters}
+          onMarkAllRead={() => props.onMarkRead([])}
+          onClearAll={props.onClear}
+        />
+
         <NoticeDetail
           item={selected}
           isLatest={Boolean(selected && visibleItems[0]?.id === selected.id)}
@@ -166,21 +181,6 @@ export function NoticesTab(props: NoticesTabProps) {
           onResetFilters={resetFilters}
           onOpenApp={selected && props.onOpenApp ? () => props.onOpenApp?.(selected.appId) : undefined}
           onCycleRule={selected && props.onSetAppRule ? (next) => props.onSetAppRule?.(selected.appId, next) : undefined}
-        />
-
-        <NoticeMasterPane
-          items={visibleItems}
-          todayTotal={todayTotal}
-          nowMs={nowMs}
-          selectedId={selected?.id ?? null}
-          filter={filter}
-          unreadOnly={unreadOnly}
-          onSelect={setSelectedId}
-          onFilter={setFilter}
-          onToggleUnread={() => setUnreadOnly((v) => !v)}
-          onResetFilters={resetFilters}
-          onMarkAllRead={() => props.onMarkRead([])}
-          onClearAll={props.onClear}
         />
       </div>
     </section>

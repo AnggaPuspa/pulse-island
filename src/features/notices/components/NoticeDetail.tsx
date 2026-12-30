@@ -28,7 +28,7 @@ interface NoticeDetailProps {
 }
 
 export function NoticeDetail(props: NoticeDetailProps) {
-  const { item, isLatest, nowMs, rule } = props;
+  const { item, nowMs, rule } = props;
   if (!item) {
     return (
       <div className="pi-notice-detail pi-notice-detail-empty" role="status">
@@ -47,13 +47,12 @@ export function NoticeDetail(props: NoticeDetailProps) {
   }
 
   const nextRule = NEXT_RULE[rule];
+  const titleText = item.title || "(Tanpa judul)";
+  const sameAsApp = titleText.trim().toLowerCase() === item.appName.trim().toLowerCase();
+  const metaOrigin = sameAsApp ? sourceLabel(item.source) : item.appName;
+
   return (
     <div className="pi-notice-detail">
-      <div className="pi-notice-detail-meta">
-        <span className="pi-caption pi-text-tertiary">{isLatest ? "Terbaru" : "Detail"}</span>
-        <span className="pi-caption pi-text-tertiary">{sourceLabel(item.source)}</span>
-      </div>
-
       <div className="pi-notice-hero">
         {item.iconPng ? (
           <img src={item.iconPng} alt="" className="pi-notice-hero-icon" />
@@ -61,11 +60,21 @@ export function NoticeDetail(props: NoticeDetailProps) {
           <span className="pi-notice-hero-fallback">{appInitial(item.appName)}</span>
         )}
         <div className="pi-notice-hero-text">
+          <h3 className="pi-notice-hero-title">{titleText}</h3>
           <span className="pi-caption pi-text-tertiary pi-ellipsis pi-tabular">
-            {item.appName} · {formatRelativeTime(item.receivedAt, nowMs)}
+            {metaOrigin} · {formatRelativeTime(item.receivedAt, nowMs)}
           </span>
-          <h3 className="pi-notice-hero-title">{item.title || "(Tanpa judul)"}</h3>
         </div>
+        {props.onCycleRule && item.appId ? (
+          <button
+            type="button"
+            className="pi-chip-mini pi-nowrap pi-notice-rule-btn"
+            title={`Ubah aturan ke ${ruleLabel(nextRule)}`}
+            onClick={() => props.onCycleRule?.(nextRule)}
+          >
+            {ruleLabel(rule)}
+          </button>
+        ) : null}
       </div>
 
       <div className="pi-notice-body-scroll">
@@ -78,36 +87,29 @@ export function NoticeDetail(props: NoticeDetailProps) {
 
       {item.otp ? (
         <div className="pi-notice-card">
-          <div className="pi-notice-card-meta">
-            <span className="pi-caption pi-text-tertiary">Kode verifikasi</span>
+          <div className="pi-notice-card-lead">
+            <span className="pi-caption pi-text-tertiary pi-nowrap">Kode OTP</span>
             <strong className="pi-tabular pi-notice-otp">{item.otp}</strong>
           </div>
-          <button
-            type="button"
-            className="pi-chip-mini pi-chip-mini-accent"
-            onClick={props.onCopyOtp}
-          >
+          <button type="button" className="pi-chip-mini pi-chip-mini-accent pi-nowrap" onClick={props.onCopyOtp}>
             {props.copiedOtp ? "Tersalin" : "Salin kode"}
           </button>
         </div>
       ) : (
         <div className="pi-notice-card">
           <div className="pi-notice-card-lead">
-            <AppIcon name="calendar" size={16} className="pi-text-secondary" />
-            <div className="pi-notice-card-meta">
-              <span className="pi-label-strong">Simpan ke Planner</span>
-              <span className="pi-caption pi-text-tertiary">
-                {props.addedKind
-                  ? `Ditambahkan sebagai ${props.addedKind === "event" ? "event" : "to-do"}`
-                  : "Buat agenda atau to-do dari notifikasi ini"}
-              </span>
-            </div>
+            <AppIcon name="calendar" size={14} className="pi-text-secondary" />
+            <span className="pi-caption pi-text-secondary pi-nowrap">
+              {props.addedKind
+                ? `Tersimpan · ${props.addedKind === "event" ? "Event" : "To-do"}`
+                : "Simpan ke Planner"}
+            </span>
           </div>
           <div className="pi-notice-card-btns">
-            <button type="button" className="pi-chip-mini" onClick={() => props.onAddToPlanner("todo")}>
+            <button type="button" className="pi-chip-mini pi-nowrap" onClick={() => props.onAddToPlanner("todo")}>
               To-do
             </button>
-            <button type="button" className="pi-chip-mini pi-chip-mini-accent" onClick={() => props.onAddToPlanner("event")}>
+            <button type="button" className="pi-chip-mini pi-chip-mini-accent pi-nowrap" onClick={() => props.onAddToPlanner("event")}>
               Event
             </button>
           </div>
@@ -116,15 +118,6 @@ export function NoticeDetail(props: NoticeDetailProps) {
 
       <div className="pi-notice-footer">
         <div className="pi-notice-footer-left">
-          <button
-            type="button"
-            className="pi-notice-circle-btn"
-            title="Hapus notifikasi"
-            aria-label="Hapus notifikasi"
-            onClick={props.onRemove}
-          >
-            <AppIcon name="trash" size={14} />
-          </button>
           <button
             type="button"
             className="pi-notice-circle-btn"
@@ -145,20 +138,20 @@ export function NoticeDetail(props: NoticeDetailProps) {
               <AppIcon name="check-circle" size={14} />
             </button>
           ) : null}
-          {props.onCycleRule && item.appId ? (
-            <button
-              type="button"
-              className="pi-chip-mini"
-              title={`Ubah aturan ke ${ruleLabel(nextRule)}`}
-              onClick={() => props.onCycleRule?.(nextRule)}
-            >
-              {ruleLabel(rule)}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="pi-notice-circle-btn pi-notice-circle-danger"
+            title="Hapus notifikasi"
+            aria-label="Hapus notifikasi"
+            onClick={props.onRemove}
+          >
+            <AppIcon name="trash" size={14} />
+          </button>
         </div>
         {props.onOpenApp && item.appId ? (
           <button type="button" className="pi-notice-open-btn" onClick={props.onOpenApp}>
-            Buka aplikasi
+            <span>Buka</span>
+            <AppIcon name="external-link" size={14} />
           </button>
         ) : null}
       </div>
