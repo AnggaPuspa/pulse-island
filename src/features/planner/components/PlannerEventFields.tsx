@@ -23,6 +23,39 @@ export function addMinutes(hhmm: string, delta: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
+export function SingleDayTimeFields({
+  day,
+  startTime,
+  endTime,
+  onDay,
+  onStartTime,
+  onEndTime,
+}: {
+  day: string;
+  startTime: string;
+  endTime: string;
+  onDay: (value: string) => void;
+  onStartTime: (value: string) => void;
+  onEndTime: (value: string) => void;
+}) {
+  return (
+    <div className="pi-plan-grid3">
+      <label className="pi-plan-field">
+        <span className="pi-caption pi-text-tertiary">Tanggal</span>
+        <input className="pi-control-input pi-tabular" type="date" aria-label="Tanggal event" value={day} onChange={(e) => onDay(e.target.value)} />
+      </label>
+      <label className="pi-plan-field">
+        <span className="pi-caption pi-text-tertiary">Mulai</span>
+        <input className="pi-control-input pi-tabular" type="time" aria-label="Jam mulai" value={startTime} onChange={(e) => onStartTime(e.target.value)} />
+      </label>
+      <label className="pi-plan-field">
+        <span className="pi-caption pi-text-tertiary">Selesai</span>
+        <input className="pi-control-input pi-tabular" type="time" aria-label="Jam selesai" value={endTime} onChange={(e) => onEndTime(e.target.value)} />
+      </label>
+    </div>
+  );
+}
+
 export function DateRangeFields({
   startDay,
   endDay,
@@ -38,24 +71,11 @@ export function DateRangeFields({
     <div className="pi-plan-grid2">
       <label className="pi-plan-field">
         <span className="pi-caption pi-text-tertiary">Dari tanggal</span>
-        <input
-          className="pi-control-input pi-tabular"
-          type="date"
-          aria-label="Tanggal mulai"
-          value={startDay}
-          onChange={(e) => onStartDay(e.target.value)}
-        />
+        <input className="pi-control-input pi-tabular" type="date" aria-label="Tanggal mulai" value={startDay} onChange={(e) => onStartDay(e.target.value)} />
       </label>
       <label className="pi-plan-field">
         <span className="pi-caption pi-text-tertiary">Sampai tanggal</span>
-        <input
-          className="pi-control-input pi-tabular"
-          type="date"
-          aria-label="Tanggal selesai"
-          value={endDay}
-          min={startDay}
-          onChange={(e) => onEndDay(e.target.value)}
-        />
+        <input className="pi-control-input pi-tabular" type="date" aria-label="Tanggal selesai" value={endDay} min={startDay} onChange={(e) => onEndDay(e.target.value)} />
       </label>
     </div>
   );
@@ -76,23 +96,11 @@ export function TimeRangeFields({
     <div className="pi-plan-grid2">
       <label className="pi-plan-field">
         <span className="pi-caption pi-text-tertiary">Mulai</span>
-        <input
-          className="pi-control-input pi-tabular"
-          type="time"
-          aria-label="Jam mulai"
-          value={startTime}
-          onChange={(e) => onStartTime(e.target.value)}
-        />
+        <input className="pi-control-input pi-tabular" type="time" aria-label="Jam mulai" value={startTime} onChange={(e) => onStartTime(e.target.value)} />
       </label>
       <label className="pi-plan-field">
         <span className="pi-caption pi-text-tertiary">Selesai</span>
-        <input
-          className="pi-control-input pi-tabular"
-          type="time"
-          aria-label="Jam selesai"
-          value={endTime}
-          onChange={(e) => onEndTime(e.target.value)}
-        />
+        <input className="pi-control-input pi-tabular" type="time" aria-label="Jam selesai" value={endTime} onChange={(e) => onEndTime(e.target.value)} />
       </label>
     </div>
   );
@@ -101,27 +109,27 @@ export function TimeRangeFields({
 export function RepeatRemindFields({
   preset,
   remind,
+  untilDay,
   onPreset,
   onRemind,
+  onUntilDay,
 }: {
   preset: RrulePreset;
   remind: string;
+  untilDay: string;
   onPreset: (value: RrulePreset) => void;
   onRemind: (value: string) => void;
+  onUntilDay: (value: string) => void;
 }) {
+  const showUntil = preset !== "none";
   return (
-    <div className="pi-plan-grid2">
+    <div className={showUntil ? "pi-plan-grid3" : "pi-plan-grid2"}>
       <label className="pi-plan-field">
         <span className="pi-caption pi-text-tertiary">Pengulangan</span>
-        <select
-          className="pi-control-input"
-          aria-label="Pengulangan"
-          value={preset}
-          onChange={(e) => onPreset(e.target.value as RrulePreset)}
-        >
-          <option value="none">Tidak berulang</option>
+        <select className="pi-control-input" aria-label="Pengulangan" value={preset} onChange={(e) => onPreset(e.target.value as RrulePreset)}>
+          <option value="none">Sekali</option>
           <option value="daily">Harian</option>
-          <option value="weekdays">Hari kerja</option>
+          <option value="weekdays">Hari kerja (Sen–Jum)</option>
           <option value="weekly">Mingguan</option>
           <option value="monthly">Bulanan</option>
           <option value="yearly">Tahunan</option>
@@ -129,17 +137,18 @@ export function RepeatRemindFields({
       </label>
       <label className="pi-plan-field">
         <span className="pi-caption pi-text-tertiary">Pengingat</span>
-        <select
-          className="pi-control-input"
-          aria-label="Pengingat"
-          value={remind}
-          onChange={(e) => onRemind(e.target.value)}
-        >
+        <select className="pi-control-input" aria-label="Pengingat" value={remind} onChange={(e) => onRemind(e.target.value)}>
           {REMIND_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
       </label>
+      {showUntil ? (
+        <label className="pi-plan-field">
+          <span className="pi-caption pi-text-tertiary">Berakhir (opsional)</span>
+          <input className="pi-control-input pi-tabular" type="date" aria-label="Berakhir tanggal" value={untilDay} onChange={(e) => onUntilDay(e.target.value)} />
+        </label>
+      ) : null}
     </div>
   );
 }

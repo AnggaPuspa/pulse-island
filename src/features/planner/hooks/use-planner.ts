@@ -83,6 +83,8 @@ export function usePlanner(enabled: boolean) {
       invokeCommand<string>("planner_save_event", { event }).then(() => refresh()),
     deleteEvent: (id: string, occurrence: string | null, scope: DeleteScope) =>
       invokeCommand("planner_delete_event", { id, occurrence, scope }).then(() => refresh()),
+    clearEvents: () =>
+      invokeCommand("planner_clear_events").then(() => refresh()),
     saveTodo: (text: string, day: string | null) =>
       invokeCommand("planner_save_todo", { text, day }).then(() => refresh()),
     toggleTodo: (id: string) =>

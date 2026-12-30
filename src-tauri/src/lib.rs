@@ -119,6 +119,7 @@ fn register_commands(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<taur
         features::planner::queries::planner_day,
         features::planner::commands::planner_save_event,
         features::planner::commands::planner_delete_event,
+        features::planner::commands::planner_clear_events,
         features::planner::commands::planner_save_todo,
         features::planner::commands::planner_toggle_todo,
         features::planner::commands::planner_move_todo,

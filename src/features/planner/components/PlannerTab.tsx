@@ -10,6 +10,7 @@ import type {
 } from "../types";
 import { formatDayHeader, todayIso } from "../viewModel";
 import { PlannerCalendar } from "./PlannerCalendar";
+import { ClearAllEventsCard, RecurringDeleteCard } from "./PlannerConfirmCard";
 import { PlannerDailyNote } from "./PlannerDailyNote";
 import { PlannerEventEditor } from "./PlannerEventEditor";
 import { PlannerEventTimeline, PlannerQuickAddBar } from "./PlannerEventTimeline";
@@ -28,6 +29,7 @@ interface PlannerTabProps {
   onChangeMonth: (year: number, month: number) => void;
   onSaveEvent: (event: PlannerEventInput) => void;
   onDeleteEvent: (id: string, occurrence: string | null, scope: DeleteScope) => void;
+  onClearEvents: () => void;
   onAddTodo: (text: string, day: string | null) => void;
   onToggleTodo: (todo: PlannerTodo) => void;
   onMoveTodo: (id: string, day: string | null) => void;
@@ -41,17 +43,16 @@ export function PlannerTab(props: PlannerTabProps) {
   const [editing, setEditing] = useState(false);
   const [quickTitle, setQuickTitle] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<Occurrence | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
   const nowMs = Date.now();
   const isToday = props.selectedDay === todayIso();
   const eventCount = props.dayData.events.length;
+  const hasAnyEvent = eventCount > 0 || props.markers.some((m) => m.eventCount > 0);
   const openTodoCount = props.dayData.todos.filter((t) => !t.done).length;
 
   const submitQuickEvent = () => {
     const clean = quickTitle.trim();
-    if (!clean) {
-      setEditing(true);
-      return;
-    }
+    if (!clean) { setEditing(true); return; }
     props.onSaveEvent({
       title: clean,
       notes: "",
@@ -65,6 +66,19 @@ export function PlannerTab(props: PlannerTabProps) {
     setQuickTitle("");
   };
 
+  if (editing) {
+    return (
+      <section className="pi-plan-editor-wrap">
+        <PlannerEventEditor
+          defaultDay={props.selectedDay}
+          initialTitle={quickTitle}
+          onSave={(ev) => { props.onSaveEvent(ev); setQuickTitle(""); setEditing(false); }}
+          onCancel={() => setEditing(false)}
+        />
+      </section>
+    );
+  }
+
   return (
     <section className="pi-plan-layout">
       <PlannerCalendar
@@ -73,11 +87,7 @@ export function PlannerTab(props: PlannerTabProps) {
         selectedDay={props.selectedDay}
         weekStartsOn={props.weekStartsOn}
         markers={props.markers}
-        onSelectDay={(d) => {
-          props.onSelectDay(d);
-          setEditing(false);
-          setConfirmDelete(null);
-        }}
+        onSelectDay={(d) => { props.onSelectDay(d); setEditing(false); setConfirmDelete(null); setConfirmClearAll(false); }}
         onChangeMonth={props.onChangeMonth}
       />
 
@@ -85,7 +95,18 @@ export function PlannerTab(props: PlannerTabProps) {
         <div className="pi-plan-head-bar">
           <div className="pi-plan-day-meta">
             <span className="pi-plan-day-title">{formatDayHeader(props.selectedDay)}</span>
-            {isToday ? <span className="pi-caption pi-text-tertiary">Hari ini</span> : null}
+            <span className="pi-plan-meta-right">
+              {isToday ? <span className="pi-caption pi-text-tertiary">Hari ini</span> : null}
+              {sub === "events" && hasAnyEvent ? (
+                <button
+                  type="button"
+                  className="pi-plan-clear-link"
+                  onClick={() => { setConfirmDelete(null); setConfirmClearAll(true); }}
+                >
+                  Hapus semua
+                </button>
+              ) : null}
+            </span>
           </div>
           <div className="pi-plan-seg" role="tablist" aria-label="Bagian planner">
             <button
@@ -93,7 +114,7 @@ export function PlannerTab(props: PlannerTabProps) {
               role="tab"
               aria-selected={sub === "events"}
               className={sub === "events" ? "pi-plan-seg-btn pi-plan-seg-active" : "pi-plan-seg-btn"}
-              onClick={() => { setSub("events"); setEditing(false); }}
+              onClick={() => { setSub("events"); setConfirmClearAll(false); }}
             >
               <span>Event</span>
               {eventCount > 0 ? <span className="pi-plan-seg-count pi-tabular">{eventCount}</span> : null}
@@ -103,7 +124,7 @@ export function PlannerTab(props: PlannerTabProps) {
               role="tab"
               aria-selected={sub === "todos"}
               className={sub === "todos" ? "pi-plan-seg-btn pi-plan-seg-active" : "pi-plan-seg-btn"}
-              onClick={() => { setSub("todos"); setEditing(false); }}
+              onClick={() => { setSub("todos"); setConfirmClearAll(false); }}
             >
               <span>To-do</span>
               {openTodoCount > 0 ? <span className="pi-plan-seg-count pi-tabular">{openTodoCount}</span> : null}
@@ -113,7 +134,7 @@ export function PlannerTab(props: PlannerTabProps) {
               role="tab"
               aria-selected={sub === "note"}
               className={sub === "note" ? "pi-plan-seg-btn pi-plan-seg-active" : "pi-plan-seg-btn"}
-              onClick={() => { setSub("note"); setEditing(false); }}
+              onClick={() => { setSub("note"); setConfirmClearAll(false); }}
             >
               <span>Catatan</span>
               {props.dayData.hasNote ? <span className="pi-plan-seg-dot" aria-hidden="true" /> : null}
@@ -123,26 +144,20 @@ export function PlannerTab(props: PlannerTabProps) {
 
         <div className="pi-plan-content">
           {sub === "events" ? (
-            editing ? (
-              <PlannerEventEditor
-                defaultDay={props.selectedDay}
-                initialTitle={quickTitle}
-                onSave={(ev) => {
-                  props.onSaveEvent(ev);
-                  setQuickTitle("");
-                  setEditing(false);
-                }}
-                onCancel={() => setEditing(false)}
+            confirmClearAll ? (
+              <ClearAllEventsCard
+                onConfirm={() => { props.onClearEvents(); setConfirmClearAll(false); }}
+                onCancel={() => setConfirmClearAll(false)}
               />
             ) : confirmDelete ? (
-              <div className="pi-plan-confirm">
-                <span className="pi-caption">Hapus "{confirmDelete.title}"?</span>
-                <div className="pi-plan-actions">
-                  <button type="button" className="pi-chip-mini" onClick={() => { props.onDeleteEvent(confirmDelete.eventId, confirmDelete.start, "one"); setConfirmDelete(null); }}>Hanya ini</button>
-                  <button type="button" className="pi-chip-mini" onClick={() => { props.onDeleteEvent(confirmDelete.eventId, confirmDelete.start, "future"); setConfirmDelete(null); }}>Berikutnya</button>
-                  <button type="button" className="pi-chip-mini" onClick={() => { props.onDeleteEvent(confirmDelete.eventId, null, "all"); setConfirmDelete(null); }}>Semua</button>
-                </div>
-              </div>
+              <RecurringDeleteCard
+                occurrence={confirmDelete}
+                onPick={(scope) => {
+                  props.onDeleteEvent(confirmDelete.eventId, scope === "all" ? null : confirmDelete.start, scope);
+                  setConfirmDelete(null);
+                }}
+                onCancel={() => setConfirmDelete(null)}
+              />
             ) : (
               <PlannerEventTimeline
                 events={props.dayData.events}
@@ -164,15 +179,11 @@ export function PlannerTab(props: PlannerTabProps) {
               onToEvent={props.onTodoToEvent}
             />
           ) : (
-            <PlannerDailyNote
-              day={props.selectedDay}
-              initialNote={props.dayData.note ?? ""}
-              onSave={props.onSaveNote}
-            />
+            <PlannerDailyNote day={props.selectedDay} initialNote={props.dayData.note ?? ""} onSave={props.onSaveNote} />
           )}
         </div>
 
-        {sub === "events" && !editing ? (
+        {sub === "events" && !confirmClearAll && !confirmDelete ? (
           <PlannerQuickAddBar
             value={quickTitle}
             onChange={setQuickTitle}

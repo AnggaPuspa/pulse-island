@@ -109,14 +109,41 @@
 
 .pi-tl-del {
   align-self: center;
-  opacity: 0;
-  transition: opacity var(--pi-duration-faster) ease;
+  opacity: 0.65;
+  color: var(--pi-text-tertiary);
+  transition: opacity var(--pi-duration-faster) ease, color var(--pi-duration-faster) ease;
 }
 
 .pi-tl-row:hover .pi-tl-del,
 .pi-tl-row:focus-within .pi-tl-del {
   opacity: 1;
 }
+
+.pi-tl-del:hover {
+  color: var(--pi-status-error);
+}
+
+.pi-plan-editor-wrap { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.pi-plan-editor-sheet { display: flex; flex-direction: column; gap: var(--pi-space-10); height: 100%; min-height: 0; }
+.pi-plan-editor-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pi-space-8); flex-shrink: 0; padding-bottom: var(--pi-space-8); border-bottom: var(--pi-hairline) solid var(--pi-stroke-subtle); }
+.pi-plan-editor-title-wrap { display: inline-flex; align-items: center; gap: var(--pi-space-8); min-width: 0; }
+.pi-plan-editor-heading { font-size: 14px; font-weight: var(--pi-weight-semibold); color: var(--pi-text-primary); }
+.pi-plan-editor-body { display: flex; flex-direction: column; gap: var(--pi-space-10); flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.pi-plan-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pi-space-8); min-width: 0; }
+.pi-plan-title-input { height: 36px; font-size: 13px; }
+.pi-plan-pill-toggle { padding: 4px 10px; border: var(--pi-hairline) solid var(--pi-stroke-subtle); border-radius: var(--pi-radius-pill); background: var(--pi-surface-raised); color: var(--pi-text-secondary); font-size: var(--pi-font-caption); font-weight: var(--pi-weight-semibold); white-space: nowrap; }
+.pi-plan-pill-toggle:hover { background: var(--pi-surface-hover); color: var(--pi-text-primary); }
+.pi-plan-pill-toggle-on { border-color: var(--pi-accent); color: var(--pi-accent); }
+.pi-plan-meta-right { display: inline-flex; align-items: center; gap: var(--pi-space-8); flex-shrink: 0; }
+.pi-plan-clear-link { padding: 0; border: 0; background: transparent; color: var(--pi-text-tertiary); font-size: var(--pi-font-caption); cursor: pointer; }
+.pi-plan-clear-link:hover { color: var(--pi-status-error); }
+.pi-plan-confirm-card { display: flex; flex-direction: column; gap: var(--pi-space-8); padding: var(--pi-space-10); border: var(--pi-hairline) solid var(--pi-stroke-subtle); border-radius: var(--pi-radius-chip); background: var(--pi-surface-raised); }
+.pi-plan-confirm-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pi-plan-confirm-stack { display: flex; flex-direction: column; gap: var(--pi-space-4); }
+.pi-plan-confirm-btn { width: 100%; padding: 6px 10px; border: var(--pi-hairline) solid var(--pi-stroke-subtle); border-radius: var(--pi-radius-input); background: var(--pi-surface-island); color: var(--pi-text-primary); font-size: var(--pi-font-caption); font-weight: var(--pi-weight-semibold); text-align: left; }
+.pi-plan-confirm-btn:hover { background: var(--pi-surface-hover); }
+.pi-btn-danger { border-color: var(--pi-status-error); color: var(--pi-status-error); }
+.pi-btn-danger:hover { background: var(--pi-status-error); color: var(--pi-surface-island); }
 
 .pi-plan-quickbar {
   display: flex;

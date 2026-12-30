@@ -1,11 +1,13 @@
 import { useState, type KeyboardEvent } from "react";
+import { AppIcon } from "../../../shared/design/icons/AppIcon";
 import type { PlannerEventInput, RrulePreset } from "../types";
-import { buildRrule, isDay31 } from "../viewModel";
+import { buildRrule, formatDayHeader, isDay31 } from "../viewModel";
 import {
   addMinutes,
   DateRangeFields,
   DURATIONS,
   RepeatRemindFields,
+  SingleDayTimeFields,
   TimeRangeFields,
 } from "./PlannerEventFields";
 
@@ -29,14 +31,20 @@ export function PlannerEventEditor({ defaultDay, initialTitle = "", onSave, onCa
   const [untilDay, setUntilDay] = useState("");
   const [remind, setRemind] = useState<string>("15");
 
-  const handleToggleAllDay = (checked: boolean) => {
-    setAllDay(checked);
-    setRemind(checked ? "0" : "15");
+  const handleToggleAllDay = () => {
+    const next = !allDay;
+    setAllDay(next);
+    setRemind(next ? "0" : "15");
   };
 
   const applyDuration = (mins: number) => {
     setEndTime(addMinutes(startTime, mins));
     if (!multiDay) setEndDay(startDay);
+  };
+
+  const handleStartDay = (value: string) => {
+    setStartDay(value);
+    if (endDay < value) setEndDay(value);
   };
 
   const submit = () => {
@@ -63,97 +71,111 @@ export function PlannerEventEditor({ defaultDay, initialTitle = "", onSave, onCa
   };
 
   return (
-    <div className="pi-plan-editor">
-      <input
-        autoFocus
-        className="pi-control-input pi-plan-input"
-        placeholder="Judul event..."
-        aria-label="Judul event"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={onEnterSubmit}
-      />
-      <div className="pi-plan-row-between">
-        <div className="pi-plan-toggles">
-          <label className="pi-plan-check">
-            <input type="checkbox" checked={allDay} onChange={(e) => handleToggleAllDay(e.target.checked)} />
-            <span>Sepanjang hari</span>
-          </label>
+    <div className="pi-plan-editor-sheet">
+      <div className="pi-plan-editor-head">
+        <div className="pi-plan-editor-title-wrap">
+          <button type="button" className="pi-chip-mini" onClick={onCancel} aria-label="Kembali">
+            <AppIcon name="chevron-left" size={14} />
+            <span>Kembali</span>
+          </button>
+          <span className="pi-plan-editor-heading">Event baru</span>
+          <span className="pi-caption pi-text-tertiary">{formatDayHeader(startDay)}</span>
+        </div>
+        <div className="pi-plan-actions">
+          <button type="button" className="pi-chip-mini" onClick={onCancel}>Batal</button>
+          <button
+            type="button"
+            className="pi-chip-mini pi-chip-mini-accent"
+            disabled={!title.trim()}
+            onClick={submit}
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+
+      <div className="pi-plan-editor-body">
+        <input
+          autoFocus
+          className="pi-control-input pi-plan-input pi-plan-title-input"
+          placeholder="Judul event..."
+          aria-label="Judul event"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={onEnterSubmit}
+        />
+
+        <div className="pi-plan-row-between">
+          <div className="pi-plan-toggles">
+            <button
+              type="button"
+              aria-pressed={allDay}
+              className={allDay ? "pi-plan-pill-toggle pi-plan-pill-toggle-on" : "pi-plan-pill-toggle"}
+              onClick={handleToggleAllDay}
+            >
+              Sepanjang hari
+            </button>
+            {!allDay ? (
+              <button
+                type="button"
+                aria-pressed={multiDay}
+                className={multiDay ? "pi-plan-pill-toggle pi-plan-pill-toggle-on" : "pi-plan-pill-toggle"}
+                onClick={() => setMultiDay((v) => !v)}
+              >
+                Multi-hari
+              </button>
+            ) : null}
+          </div>
           {!allDay ? (
-            <label className="pi-plan-check">
-              <input type="checkbox" checked={multiDay} onChange={(e) => setMultiDay(e.target.checked)} />
-              <span>Multi-hari</span>
-            </label>
+            <div className="pi-plan-dur-group" aria-label="Durasi cepat">
+              {DURATIONS.map((d) => (
+                <button key={d.mins} type="button" className="pi-plan-dur-btn" onClick={() => applyDuration(d.mins)}>
+                  +{d.label}
+                </button>
+              ))}
+            </div>
           ) : null}
         </div>
-        {!allDay ? (
-          <div className="pi-plan-dur-group" aria-label="Durasi cepat">
-            {DURATIONS.map((d) => (
-              <button key={d.mins} type="button" className="pi-plan-dur-btn" onClick={() => applyDuration(d.mins)}>
-                +{d.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      {allDay || multiDay ? (
-        <DateRangeFields
-          startDay={startDay}
-          endDay={endDay}
-          onStartDay={(value) => {
-            setStartDay(value);
-            if (endDay < value) setEndDay(value);
-          }}
-          onEndDay={setEndDay}
-        />
-      ) : null}
-      {!allDay ? (
-        <TimeRangeFields
-          startTime={startTime}
-          endTime={endTime}
-          onStartTime={setStartTime}
-          onEndTime={setEndTime}
-        />
-      ) : null}
-      <RepeatRemindFields
-        preset={preset}
-        remind={remind}
-        onPreset={setPreset}
-        onRemind={setRemind}
-      />
-      {preset === "monthly" && isDay31(`${startDay}T00:00`) ? (
-        <span className="pi-caption pi-text-tertiary">Bulan tanpa tanggal 31 akan dilewati.</span>
-      ) : null}
-      {preset !== "none" ? (
-        <label className="pi-plan-field">
-          <span className="pi-caption pi-text-tertiary">Berakhir tanggal (opsional)</span>
-          <input
-            className="pi-control-input pi-tabular"
-            type="date"
-            aria-label="Berakhir tanggal"
-            value={untilDay}
-            onChange={(e) => setUntilDay(e.target.value)}
+
+        {allDay ? (
+          <DateRangeFields startDay={startDay} endDay={endDay} onStartDay={handleStartDay} onEndDay={setEndDay} />
+        ) : multiDay ? (
+          <>
+            <DateRangeFields startDay={startDay} endDay={endDay} onStartDay={handleStartDay} onEndDay={setEndDay} />
+            <TimeRangeFields startTime={startTime} endTime={endTime} onStartTime={setStartTime} onEndTime={setEndTime} />
+          </>
+        ) : (
+          <SingleDayTimeFields
+            day={startDay}
+            startTime={startTime}
+            endTime={endTime}
+            onDay={handleStartDay}
+            onStartTime={setStartTime}
+            onEndTime={setEndTime}
           />
-        </label>
-      ) : null}
-      <input
-        className="pi-control-input pi-plan-input"
-        placeholder="Catatan singkat (opsional)"
-        aria-label="Catatan event"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        onKeyDown={onEnterSubmit}
-      />
-      <div className="pi-plan-actions">
-        <button type="button" className="pi-chip-mini" onClick={onCancel}>Batal</button>
-        <button
-          type="button"
-          className="pi-chip-mini pi-chip-mini-accent"
-          disabled={!title.trim()}
-          onClick={submit}
-        >
-          Simpan
-        </button>
+        )}
+
+        <RepeatRemindFields
+          preset={preset}
+          remind={remind}
+          untilDay={untilDay}
+          onPreset={setPreset}
+          onRemind={setRemind}
+          onUntilDay={setUntilDay}
+        />
+
+        {preset === "monthly" && isDay31(`${startDay}T00:00`) ? (
+          <span className="pi-caption pi-text-tertiary">Bulan tanpa tanggal 31 akan dilewati.</span>
+        ) : null}
+
+        <input
+          className="pi-control-input pi-plan-input"
+          placeholder="Catatan singkat (opsional)"
+          aria-label="Catatan event"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onKeyDown={onEnterSubmit}
+        />
       </div>
     </div>
   );

@@ -151,11 +151,45 @@ impl PlannerStore {
         }
         Ok(())
     }
+
+    pub fn clear_all_events(&self) -> AppResult<()> {
+        let conn = self.conn.lock().expect("planner db");
+        conn.execute("DELETE FROM event_exceptions", []).map_err(|e| AppError::new(e.to_string()))?;
+        conn.execute("DELETE FROM reminder_log", []).map_err(|e| AppError::new(e.to_string()))?;
+        conn.execute("DELETE FROM events", []).map_err(|e| AppError::new(e.to_string()))?;
+        Ok(())
+    }
 }
 
 pub(super) fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PlannerStore;
+    use crate::features::planner::model::{DeleteScope, PlannerEventInput};
+
+    #[test]
+    fn clear_all_events_removes_events_and_exceptions() {
+        let dir = std::env::temp_dir().join(format!("pi-planner-clear-{}", uuid::Uuid::new_v4()));
+        let store = PlannerStore::open(&dir).expect("open store");
+        let id = store.save_event(PlannerEventInput {
+            id: None, title: "makan".into(), notes: String::new(),
+            start_local: "2026-12-30T00:00".into(), end_local: "2026-12-30T23:59".into(),
+            all_day: true, rrule: Some("FREQ=DAILY".into()), until_local: None,
+            remind_minutes: None, source_notice_id: None,
+        }).expect("save 1");
+        store.save_event(PlannerEventInput {
+            id: None, title: "rapat".into(), notes: String::new(),
+            start_local: "2026-12-31T09:00".into(), end_local: "2026-12-31T10:00".into(),
+            all_day: false, rrule: None, until_local: None,
+            remind_minutes: Some(15), source_notice_id: None,
+        }).expect("save 2");
+        store.delete_event(&id, Some("2026-12-30T00:00"), DeleteScope::One).expect("skip one");
+        assert_eq!((store.list_events().len(), store.list_skipped_exceptions().len()), (2, 1));
+        store.clear_all_events().expect("clear all");
+        assert!(store.list_events().is_empty() && store.list_skipped_exceptions().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

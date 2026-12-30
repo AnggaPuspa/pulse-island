@@ -53,6 +53,7 @@ export function PlannerPanel({ model, planner }: { model: Model; planner: Return
       onChangeMonth={planner.setViewMonthYear}
       onSaveEvent={(ev) => void planner.saveEvent(ev)}
       onDeleteEvent={(id, occ, scope) => void planner.deleteEvent(id, occ, scope)}
+      onClearEvents={() => void planner.clearEvents()}
       onAddTodo={(text, day) => void planner.saveTodo(text, day)}
       onToggleTodo={(todo) => {
         if (todo.externalKind) {

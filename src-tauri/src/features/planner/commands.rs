@@ -26,6 +26,14 @@ pub fn planner_delete_event(app: AppHandle, state: State<'_, AppState>, id: Stri
 }
 
 #[tauri::command]
+pub fn planner_clear_events(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let store = state.planner.store().ok_or_else(|| "Planner belum siap.".to_string())?;
+    store.clear_all_events().map_err(|e| e.message)?;
+    state.planner.notify(&app);
+    Ok(())
+}
+
+#[tauri::command]
 pub fn planner_save_todo(app: AppHandle, state: State<'_, AppState>, text: String, day: Option<String>) -> Result<PlannerTodo, String> {
     let store = state.planner.store().ok_or_else(|| "Planner belum siap.".to_string())?;
     let todo = store.save_todo(&text, day.as_deref()).map_err(|e| e.message)?;
