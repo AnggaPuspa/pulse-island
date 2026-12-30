@@ -118,11 +118,7 @@ export function PillCompact(props: PillCompactProps) {
         aria-label={secondary.rightLabel}
         onClick={slotClickHandler(secondary.kind, props.onOpenTab)}
       >
-        <ActivityVisual
-          activity={secondary}
-          unreadNotices={unreadNotices}
-          showNoticeAppIcon={showIcon}
-        />
+        <ActivityVisual activity={secondary} unreadNotices={unreadNotices} showNoticeAppIcon={showIcon} compactSlot="secondary" />
       </div>
     </div>
   );

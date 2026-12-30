@@ -1,4 +1,6 @@
-// Windows login auto-start (HKCU Run) and single-instance guard (no admin required).
+// Windows login auto-start (HKCU Run + StartupApproved) and single-instance guard (no admin required).
+
+pub const STARTUP_APPROVED_ENABLED: [u8; 12] = [0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 pub fn format_run_value(exe_path: &str) -> String {
     let trimmed = exe_path.trim().trim_matches('"');
@@ -20,14 +22,14 @@ pub fn pick_registration_exe(current_exe: &str, installed_exe: Option<&str>) -> 
 
 #[cfg(windows)]
 mod win_impl {
-    use super::{format_run_value, pick_registration_exe};
+    use super::{format_run_value, pick_registration_exe, STARTUP_APPROVED_ENABLED};
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicIsize, Ordering};
     use windows::core::w;
     use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS};
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-        KEY_SET_VALUE, REG_SZ,
+        RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY,
+        HKEY_CURRENT_USER, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE, REG_SZ,
     };
     use windows::Win32::System::Threading::CreateMutexW;
 
@@ -84,7 +86,38 @@ mod win_impl {
                 let _ = RegDeleteValueW(hkey, w!("PulseIsland"));
             }
             let _ = RegCloseKey(hkey);
+            sync_startup_approved(enabled);
         }
+    }
+
+    unsafe fn sync_startup_approved(enabled: bool) {
+        let mut hkey = HKEY::default();
+        if RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"),
+            Some(0),
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_SET_VALUE,
+            None,
+            &mut hkey,
+            None,
+        ) != ERROR_SUCCESS
+        {
+            return;
+        }
+        if enabled {
+            let _ = RegSetValueExW(
+                hkey,
+                w!("PulseIsland"),
+                Some(0),
+                REG_BINARY,
+                Some(&STARTUP_APPROVED_ENABLED),
+            );
+        } else {
+            let _ = RegDeleteValueW(hkey, w!("PulseIsland"));
+        }
+        let _ = RegCloseKey(hkey);
     }
 }
 
@@ -132,5 +165,7 @@ mod tests {
             Some(inst.into())
         );
         assert_eq!(pick_registration_exe(inst, Some(inst)), Some(inst.into()));
+        assert_eq!(super::STARTUP_APPROVED_ENABLED.len(), 12);
+        assert_eq!(super::STARTUP_APPROVED_ENABLED[0], 0x02);
     }
 }

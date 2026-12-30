@@ -5,8 +5,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 pub fn register_shortcuts(app: &AppHandle, settings: &AppSettings) -> Result<(), Box<dyn std::error::Error>> {
     let _ = app.global_shortcut().unregister_all();
-    register_note(app, settings)?;
-    register_panel(app, settings)?;
+    let _ = register_note(app, settings);
+    let _ = register_panel(app, settings);
     Ok(())
 }
 

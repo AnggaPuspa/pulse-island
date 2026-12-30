@@ -69,7 +69,7 @@ mod win_impl {
         if hwnd_raw == 0 { return; }
         {
             let mut last = LAST_SENT.lock().expect("last appbar");
-            if *last == Some(next) { return; }
+            if *last == Some(next) && (!active || REGISTERED.load(Ordering::SeqCst)) { return; }
             *last = Some(next);
         }
         *TARGET.lock().expect("appbar target") = next;

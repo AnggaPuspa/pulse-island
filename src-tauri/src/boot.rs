@@ -29,18 +29,24 @@ pub fn boot_app(
         state.monitor.set_gpu(settings.monitor.selected_gpu_luid.clone());
         state.monitor.start(app.handle().clone());
         if let Ok(data_dir) = app.path().app_data_dir() {
+            let _ = std::fs::create_dir_all(&data_dir);
+            let _ = std::fs::write(
+                data_dir.join("boot.log"),
+                format!("boot_at={} autostart={}\n", chrono::Local::now().to_rfc3339(), settings.launch_at_startup),
+            );
             let _ = state.planner.init_and_start(app.handle().clone(), &data_dir);
             state.notices.start(app.handle().clone(), data_dir);
         }
     }
     features::taskbar::apply_for_settings(settings.transparent_taskbar);
     features::settings::autostart::sync_for_settings(settings.launch_at_startup);
-    shortcuts::register_shortcuts(app.handle(), &settings)?;
+    let _ = shortcuts::register_shortcuts(app.handle(), &settings);
     let _ = features::timer::uses_wall_clock();
     background::start_background_jobs(app.handle().clone());
     features::pill::fullscreen_watch::start_fullscreen_watch(app.handle().clone());
     features::pill::overlay::start_pointer_watch(app.handle().clone());
     watch_window(app.handle().clone());
+    schedule_post_boot_sync(app.handle().clone());
     Ok(())
 }
 
@@ -83,6 +89,26 @@ fn schedule_drop_target_sync(handle: tauri::AppHandle) {
         if hwnd != 0 {
             features::pill::win_drop_target::ensure_drop_targets(&handle, hwnd);
         }
+    });
+}
+
+fn schedule_post_boot_sync(handle: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(3500));
+        let settings = load_settings(&handle);
+        if let Some(window) = handle.get_webview_window("main") {
+            let busy = settings.do_not_disturb || features::pill::fullscreen::is_fullscreen_busy();
+            features::pill::appbar::sync_for_window(&window, &settings, busy);
+            if !busy {
+                let (w, h) = features::pill::pointer_state::last_logical_size();
+                place_pill(&window, &settings, w.max(185.0), h.max(32.0));
+                let _ = window.show();
+                if let Ok(hwnd) = window.hwnd() {
+                    features::pill::window_style::raise_topmost(hwnd.0 as isize);
+                }
+            }
+        }
+        features::taskbar::apply_for_settings(settings.transparent_taskbar);
     });
 }
 

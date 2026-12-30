@@ -8,10 +8,12 @@ export function ActivityVisual({
   activity,
   unreadNotices,
   showNoticeAppIcon,
+  compactSlot = "primary",
 }: {
   activity: CompactActivity;
   unreadNotices: NoticeItem[];
   showNoticeAppIcon: boolean;
+  compactSlot?: "primary" | "secondary";
 }) {
   if (activity.kind === "media") {
     return activity.coverDataUrl ? (
@@ -38,19 +40,21 @@ export function ActivityVisual({
   if (activity.kind === "timer") return <AppIcon name="timer" size={16} className="pi-color-accent" />;
   if (activity.kind === "planner") return <AppIcon name="calendar" size={16} />;
   if (activity.kind === "notice") {
-    const stack = unreadStack(unreadNotices, 3);
+    const stack = unreadStack(unreadNotices, compactSlot === "secondary" ? 1 : 3);
     if (stack.length === 0 || !showNoticeAppIcon) {
       return <AppIcon name="bell" size={16} className="pi-color-accent" />;
     }
     return (
       <span className="pi-notice-stack">
-        {stack.map((item) =>
-          item.iconPng ? (
-            <img key={item.id} src={item.iconPng} alt="" className="pi-notice-stack-icon" />
-          ) : (
-            <span key={item.id} className="pi-notice-stack-initial">{appInitial(item.appName)}</span>
-          ),
-        )}
+        {stack.map((item) => (
+          <span key={item.id} className="pi-notice-stack-chip">
+            {item.iconPng ? (
+              <img src={item.iconPng} alt="" className="pi-notice-stack-img" />
+            ) : (
+              <span className="pi-notice-stack-initial">{appInitial(item.appName)}</span>
+            )}
+          </span>
+        ))}
       </span>
     );
   }
