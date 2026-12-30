@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
 pub fn agents_list_sessions(state: State<AppState>) -> Vec<AgentSession> {
-    state.sessions.snapshot()
+    super::open_apps::snapshot_with_open_apps(&state.sessions)
 }
 
 #[tauri::command]

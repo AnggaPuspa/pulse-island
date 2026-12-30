@@ -7,6 +7,7 @@ pub mod hook_merge;
 pub mod hook_merge_grok;
 pub mod hook_merge_tools;
 pub mod hook_server;
+pub mod open_apps;
 pub mod pending;
 pub mod pipe_handler;
 pub mod pipe_server;

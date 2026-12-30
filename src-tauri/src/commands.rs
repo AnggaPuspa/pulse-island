@@ -80,7 +80,7 @@ pub fn media_previous() -> Result<(), String> {
 
 #[tauri::command]
 pub fn agent_sessions(state: State<AppState>) -> Vec<crate::features::agent_activity::session_store::AgentSession> {
-    state.sessions.snapshot()
+    crate::features::agent_activity::open_apps::snapshot_with_open_apps(&state.sessions)
 }
 
 #[tauri::command]
