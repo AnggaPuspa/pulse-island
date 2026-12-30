@@ -178,22 +178,6 @@
   flex-shrink: 0;
 }
 
-.pi-live-call-lead {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pi-space-6);
-  min-width: 0;
-}
-
-.pi-live-call-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--pi-radius-pill);
-  background: var(--pi-status-done);
-  flex-shrink: 0;
-  animation: pi-call-pulse 1.4s ease-in-out infinite;
-}
-
 @keyframes pi-call-pulse {
   0%, 100% { opacity: 0.9; }
   50% { opacity: 0.25; }

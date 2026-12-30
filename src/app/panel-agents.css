@@ -74,3 +74,70 @@
   justify-content: flex-end;
   gap: var(--pi-space-4);
 }
+
+.pi-live-call-lead,
+.pi-live-call-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pi-space-6);
+  min-width: 0;
+}
+
+.pi-live-call-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-surface-raised);
+  flex-shrink: 0;
+}
+
+.pi-live-call-badge::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--pi-radius-pill);
+  border: 1.5px solid var(--pi-status-done);
+  animation: pi-call-pulse 1.4s ease-in-out infinite;
+}
+
+.pi-voice-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.pi-voice-wave span {
+  display: block;
+  width: 2px;
+  height: 14px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-status-done);
+  transform: scaleY(0.3);
+  animation: pi-voice-bar 900ms ease-in-out infinite;
+}
+
+.pi-voice-wave span:nth-child(2) { animation-delay: 140ms; animation-duration: 760ms; }
+.pi-voice-wave span:nth-child(3) { animation-delay: 280ms; animation-duration: 1020ms; }
+.pi-voice-wave span:nth-child(4) { animation-delay: 90ms; animation-duration: 820ms; }
+.pi-voice-wave span:nth-child(5) { animation-delay: 220ms; animation-duration: 940ms; }
+
+.pi-voice-wave-mini span { width: 2.5px; }
+
+@keyframes pi-voice-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pi-live-call-badge::after,
+  .pi-voice-wave span {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+}

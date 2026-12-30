@@ -23,10 +23,18 @@ export function ActivityVisual({
     );
   }
   if (activity.kind === "call") {
+    if (compactSlot === "secondary") {
+      return (
+        <span className="pi-voice-wave pi-voice-wave-mini" aria-hidden="true">
+          <span /><span /><span />
+        </span>
+      );
+    }
     return (
       <span className="pi-live-call-lead">
-        <span className="pi-live-call-dot" aria-hidden="true" />
-        <AppIcon name="phone" size={14} className="pi-color-done" />
+        <span className="pi-live-call-badge" aria-hidden="true">
+          <AppIcon name="phone" size={14} className="pi-color-done" />
+        </span>
         <span className="pi-compact-text pi-ellipsis">{activity.leftLabel}</span>
       </span>
     );
@@ -86,7 +94,14 @@ export function ActivityTrailing({ activity }: { activity: CompactActivity }) {
     );
   }
   if (activity.kind === "call") {
-    return <span className="pi-compact-text pi-tabular pi-color-done">{activity.rightLabel}</span>;
+    return (
+      <span className="pi-live-call-trail">
+        <span className="pi-voice-wave" aria-hidden="true">
+          <span /><span /><span /><span /><span />
+        </span>
+        <span className="pi-compact-text pi-tabular pi-color-done">{activity.rightLabel}</span>
+      </span>
+    );
   }
   const tabular =
     activity.kind === "timer"

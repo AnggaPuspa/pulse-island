@@ -55,23 +55,26 @@ mod win_impl {
     use super::super::mic_parse::{
         filetime_u64_to_unix_ms, pick_active_mic_session, process_matches_entry, LiveCallSnapshot,
     };
+    use super::super::wasapi_mic::find_active_capture_app;
     use super::super::model::now_ms;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
     use sysinfo::{ProcessesToUpdate, System};
     use tauri::{AppHandle, Emitter};
     use windows::core::{w, PCWSTR, PWSTR};
-    use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE, WAIT_OBJECT_0};
+    use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
     use windows::Win32::System::Registry::{
         RegCloseKey, RegEnumKeyExW, RegNotifyChangeKeyValue, RegOpenKeyExW, RegQueryValueExW,
         HKEY, HKEY_CURRENT_USER, KEY_NOTIFY, KEY_READ, REG_NOTIFY_CHANGE_LAST_SET,
         REG_NOTIFY_CHANGE_NAME, REG_QWORD, REG_VALUE_TYPE,
     };
     use windows::Win32::System::SystemInformation::GetTickCount64;
-    use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE};
+    use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects};
 
     const MIC_ROOT: PCWSTR = w!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone");
     const MIC_NP: PCWSTR = w!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged");
+    const WASAPI_POLL_MS: u32 = 3500;
 
     pub fn create_manual_event() -> isize {
         unsafe { CreateEventW(None, true, false, None).map(|h| h.0 as isize).unwrap_or(0) }
@@ -88,51 +91,57 @@ mod win_impl {
 
     pub fn run_loop(app: AppHandle, latest: Arc<Mutex<LiveCallSnapshot>>, running: Arc<AtomicBool>, stop_raw: isize) {
         unsafe {
+            let com_ok = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
             let mut root = HKEY::default();
             if RegOpenKeyExW(HKEY_CURRENT_USER, MIC_ROOT, Some(0), KEY_READ | KEY_NOTIFY, &mut root) != ERROR_SUCCESS {
+                if com_ok { CoUninitialize(); }
                 running.store(false, Ordering::SeqCst);
                 return;
             }
             let Ok(reg_event) = CreateEventW(None, false, false, None) else {
                 let _ = RegCloseKey(root);
+                if com_ok { CoUninitialize(); }
                 running.store(false, Ordering::SeqCst);
                 return;
             };
-            let stop_handle = HANDLE(stop_raw as *mut _);
+            let (stop_handle, mut wasapi_anchor) = (HANDLE(stop_raw as *mut _), None);
             while running.load(Ordering::SeqCst) {
-                let entries = collect_all_entries();
-                let next = resolve_active_session(&entries);
-                let changed = latest.lock().map(|mut g| {
-                    if *g != next { *g = next.clone(); true } else { false }
-                }).unwrap_or(false);
+                let next = resolve_active_session(&collect_all_entries(), &mut wasapi_anchor);
+                let changed = latest.lock().map(|mut g| if *g != next { *g = next.clone(); true } else { false }).unwrap_or(false);
                 if changed { let _ = app.emit("notices://live-call", &next); }
                 let filter = REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET;
-                if RegNotifyChangeKeyValue(root, true, filter, Some(reg_event), true) != ERROR_SUCCESS || stop_raw == 0 {
-                    break;
-                }
-                if WaitForMultipleObjects(&[reg_event, stop_handle], false, INFINITE) != WAIT_OBJECT_0 {
-                    break;
-                }
+                if RegNotifyChangeKeyValue(root, true, filter, Some(reg_event), true) != ERROR_SUCCESS || stop_raw == 0 { break; }
+                let wait = WaitForMultipleObjects(&[reg_event, stop_handle], false, WASAPI_POLL_MS);
+                if wait != WAIT_OBJECT_0 && wait != WAIT_TIMEOUT { break; }
             }
             let _ = CloseHandle(reg_event);
             let _ = RegCloseKey(root);
+            if com_ok { CoUninitialize(); }
             running.store(false, Ordering::SeqCst);
         }
     }
 
-    unsafe fn resolve_active_session(entries: &[(String, bool, u64, u64)]) -> LiveCallSnapshot {
-        let boot_ms = (now_ms() - GetTickCount64() as i64).max(0);
-        let candidates: Vec<_> = entries
-            .iter()
-            .filter(|(_, _, s, e)| *e == 0 && *s > 0 && filetime_u64_to_unix_ms(*s) >= boot_ms)
-            .cloned()
-            .collect();
-        if candidates.is_empty() { return LiveCallSnapshot::default(); }
-        let mut sys = System::new();
-        sys.refresh_processes(ProcessesToUpdate::All, true);
-        let running: Vec<String> = sys.processes().values().map(|p| p.name().to_string_lossy().to_lowercase()).collect();
-        let alive: Vec<_> = candidates.into_iter().filter(|(k, np, _, _)| process_matches_entry(k, *np, &running)).collect();
-        pick_active_mic_session(&alive, boot_ms)
+    unsafe fn resolve_active_session(entries: &[(String, bool, u64, u64)], wasapi_anchor: &mut Option<(String, i64)>) -> LiveCallSnapshot {
+        let now = now_ms();
+        let boot_ms = (now - GetTickCount64() as i64).max(0);
+        let candidates: Vec<_> = entries.iter().filter(|(_, _, s, e)| *e == 0 && *s > 0 && filetime_u64_to_unix_ms(*s) >= boot_ms).cloned().collect();
+        if !candidates.is_empty() {
+            let mut sys = System::new();
+            sys.refresh_processes(ProcessesToUpdate::All, true);
+            let running: Vec<String> = sys.processes().values().map(|p| p.name().to_string_lossy().to_lowercase()).collect();
+            let alive: Vec<_> = candidates.into_iter().filter(|(k, np, _, _)| process_matches_entry(k, *np, &running)).collect();
+            let snap = pick_active_mic_session(&alive, boot_ms);
+            if snap.active { *wasapi_anchor = None; return snap; }
+        }
+        if let Some(app_name) = find_active_capture_app() {
+            let started_at_ms = match wasapi_anchor {
+                Some((prev, ts)) if prev == &app_name => *ts,
+                _ => { *wasapi_anchor = Some((app_name.clone(), now)); now }
+            };
+            return LiveCallSnapshot { active: true, app_key: format!("wasapi:{app_name}"), app_name, started_at_ms, is_call_app: true };
+        }
+        *wasapi_anchor = None;
+        LiveCallSnapshot::default()
     }
 
     unsafe fn collect_all_entries() -> Vec<(String, bool, u64, u64)> {

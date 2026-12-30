@@ -11,6 +11,7 @@ pub mod model;
 pub mod ops;
 pub mod otp;
 pub mod upsert;
+pub mod wasapi_mic;
 
 use apps::AppIconCache;
 use model::{NoticeAccessInfo, NoticeEvent, NoticeItem};
