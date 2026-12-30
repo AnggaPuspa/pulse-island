@@ -10,6 +10,7 @@ import {
   restoreAfterShelfDrag,
   selectTab,
   syncActivityPhase,
+  syncInteractivePhase,
 } from "../logic/pill-state";
 import type { CompactActivity, PanelTab, PillPhase, PillSnapshot, PillTrigger } from "../logic/pill-types";
 import { useHoverBindings, useNativePointer } from "./use-pill-pointer";
@@ -35,15 +36,22 @@ export function usePillViewModel(input: PillViewModelInput) {
   const timerFinished = activities.some(
     (item) => item.kind === "timer" && item.status === "finished",
   );
+  const hasInteractiveCompact = Boolean(
+    input.noticeToast || input.incomingCall || input.agentApproval || input.plannerReminder || timerFinished,
+  );
   useEffect(() => {
     setSnapshot((current) =>
-      syncActivityPhase(applyEnvironment(current, input.fullscreen, input.doNotDisturb), hasActivity),
+      syncInteractivePhase(
+        syncActivityPhase(applyEnvironment(current, input.fullscreen, input.doNotDisturb), hasActivity),
+        hasInteractiveCompact,
+      ),
     );
-  }, [hasActivity, input.doNotDisturb, input.fullscreen]);
-  const pointer = useHoverBindings(setSnapshot, input.trigger, hasActivity);
+  }, [hasActivity, hasInteractiveCompact, input.doNotDisturb, input.fullscreen]);
+  const pointer = useHoverBindings(setSnapshot, input.trigger, hasActivity, hasInteractiveCompact);
   const onPillClick = useCallback(() => {
+    if (hasInteractiveCompact) return;
     setSnapshot((current) => clickPill(current, hasActivity));
-  }, [hasActivity]);
+  }, [hasActivity, hasInteractiveCompact]);
   useNativePointer(pointer.onPointerEnter, pointer.onPointerLeave, onPillClick);
   const size = sizeForPhase(snapshot.phase, {
     tab: snapshot.tab,

@@ -21,12 +21,22 @@ export function useHoverBindings(
   setSnapshot: Dispatch<SetStateAction<PillSnapshot>>,
   trigger: PillTrigger,
   hasActivity: boolean,
+  suspendHover = false,
 ): HoverBindings {
   const hoverTimer = useRef<number | null>(null);
   const panelTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
+  const suspendRef = useRef(suspendHover);
+  suspendRef.current = suspendHover;
   const clearTimers = useCallback(() => clearHoverTimers(hoverTimer, panelTimer, closeTimer), []);
+  useEffect(() => {
+    if (suspendHover) {
+      clearTimers();
+      setSnapshot((current) => (current.hoverArmed ? { ...current, hoverArmed: false } : current));
+    }
+  }, [clearTimers, setSnapshot, suspendHover]);
   const onPointerEnter = useCallback(() => {
+    if (suspendRef.current) return;
     armHover(setSnapshot, trigger, hoverTimer, panelTimer);
   }, [setSnapshot, trigger]);
   const onPointerLeave = useCallback(() => {

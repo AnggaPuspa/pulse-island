@@ -9,11 +9,11 @@
 
 .pi-notice-stack-icon,
 .pi-notice-stack-initial {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: var(--pi-radius-pill);
   border: var(--pi-hairline) solid var(--pi-surface-island);
-  margin-left: -4px;
+  margin-left: -5px;
   flex-shrink: 0;
 }
 

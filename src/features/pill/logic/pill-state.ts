@@ -131,3 +131,10 @@ export function syncActivityPhase(snapshot: PillSnapshot, hasActivity: boolean):
   const nextPhase: PillPhase = hasActivity ? "compact" : "idle";
   return { ...snapshot, phase: nextPhase };
 }
+
+export function syncInteractivePhase(snapshot: PillSnapshot, interactive: boolean): PillSnapshot {
+  if (interactive && snapshot.phase === "peek") {
+    return { ...snapshot, phase: "compact", hoverArmed: false };
+  }
+  return snapshot;
+}

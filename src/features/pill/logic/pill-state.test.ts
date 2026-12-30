@@ -11,6 +11,7 @@ import {
   hoverPanelElapsed,
   openNote,
   syncActivityPhase,
+  syncInteractivePhase,
 } from "./pill-state";
 
 describe("pill state", () => {
@@ -69,5 +70,13 @@ describe("pill state", () => {
       { kind: "agent", leftLabel: "ai", rightLabel: "jalan" },
     ]);
     expect(picked.map((item) => item.kind)).toEqual(["agent", "timer"]);
+  });
+
+  it("keeps interactive toast cards out of peek without disturbing an open panel", () => {
+    const peek = hoverDelayElapsed(hoverCursorEntered(createIdleSnapshot()), "hover");
+    expect(syncInteractivePhase(peek, true)).toMatchObject({ phase: "compact", hoverArmed: false });
+    expect(syncInteractivePhase(peek, false).phase).toBe("peek");
+    const panel = clickPill(createIdleSnapshot());
+    expect(syncInteractivePhase(panel, true).phase).toBe("panel");
   });
 });
