@@ -29,25 +29,16 @@ impl NoticesController {
     }
 
     pub(super) fn upsert_item(&self, item: NoticeItem, settings: &AppSettings) -> bool {
-        let mut is_new = true;
-        if let Ok(mut guard) = self.inner.lock() {
-            if let Some(existing) = guard.items.iter_mut().find(|it| {
-                (item.windows_id.is_some() && it.windows_id == item.windows_id)
-                    || (it.app_id == item.app_id && it.title == item.title && !it.title.is_empty())
-            }) {
-                existing.body = item.body;
-                existing.received_at = item.received_at;
-                existing.otp = item.otp;
-                existing.kind = item.kind.clone();
-                existing.icon_png = item.icon_png.or_else(|| existing.icon_png.clone());
-                is_new = item.kind == "call";
-            } else {
-                guard.items.insert(0, item);
-                guard.items.truncate(settings.notices.history_limit.max(20));
-            }
-            persist_if_enabled(&guard, settings);
-        }
-        is_new
+        let Ok(mut guard) = self.inner.lock() else {
+            return false;
+        };
+        let should_toast = super::upsert::upsert_notice_item(
+            &mut guard.items,
+            item,
+            settings.notices.history_limit,
+        );
+        persist_if_enabled(&guard, settings);
+        should_toast
     }
 
     pub(super) fn remove_by_windows_id(&self, win_id: u32, settings: &AppSettings) -> bool {

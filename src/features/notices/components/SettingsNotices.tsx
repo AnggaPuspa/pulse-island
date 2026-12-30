@@ -1,4 +1,5 @@
 import { ToggleSwitch } from "../../../shared/design/components/switch/ToggleSwitch";
+import { invokeCommand } from "../../../shared/tauri/invoke-command";
 import type { AppSettings, NoticeAppRule } from "../../settings/logic/settings-types";
 import type { NoticeAccessInfo } from "../types";
 import { accessStatusLabel } from "../viewModel";
@@ -46,8 +47,18 @@ export function SettingsNotices({
                 Privasi Windows
               </button>
             ) : null}
+            <button
+              type="button"
+              className="pi-chip-mini"
+              onClick={() => void invokeCommand("notices_open_windows_settings")}
+            >
+              Banner Windows
+            </button>
           </div>
         </div>
+        <span className="pi-caption pi-text-tertiary">
+          Agar hanya notif PulseIsland yang tampil: nyalakan Do not disturb di Windows, atau matikan Show notification banners per aplikasi sambil membiarkan Notification center tetap aktif.
+        </span>
         <div className="pi-setting-row">
           <span>Jeda notifikasi</span>
           <ToggleSwitch label="Jeda notifikasi" checked={n.paused} onChange={(paused) => update({ paused })} />

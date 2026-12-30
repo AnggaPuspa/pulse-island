@@ -86,18 +86,27 @@ pub fn notices_set_app_rule(
     Ok(())
 }
 
-#[tauri::command]
-pub fn notices_open_privacy_settings() -> Result<(), String> {
+fn open_ms_settings(uri: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let _ = std::process::Command::new("cmd")
-            .args(["/C", "start", "", "ms-settings:privacy-notifications"])
+            .args(["/C", "start", "", uri])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn();
     }
     Ok(())
+}
+
+#[tauri::command]
+pub fn notices_open_privacy_settings() -> Result<(), String> {
+    open_ms_settings("ms-settings:privacy-notifications")
+}
+
+#[tauri::command]
+pub fn notices_open_windows_settings() -> Result<(), String> {
+    open_ms_settings("ms-settings:notifications")
 }
 
 #[tauri::command]

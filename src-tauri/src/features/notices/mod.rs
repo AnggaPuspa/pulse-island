@@ -10,6 +10,7 @@ pub mod mic_watch;
 pub mod model;
 pub mod ops;
 pub mod otp;
+pub mod upsert;
 
 use apps::AppIconCache;
 use model::{NoticeAccessInfo, NoticeEvent, NoticeItem};
