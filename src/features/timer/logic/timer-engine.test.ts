@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  PRESET_BREAK_10_MS,
   PRESET_FOCUS_25_MS,
+  PRESET_FOCUS_50_MS,
   createIdleTimer,
+  extendTimer,
   formatCountdown,
   pauseTimer,
+  previewTimer,
   remainingAt,
   resetTimer,
   startTimer,
   tickTimer,
+  timerProgress,
 } from "./timer-engine";
 
 describe("timer engine", () => {
@@ -39,5 +44,21 @@ describe("timer engine", () => {
   it("returns the idle 25 minute timer after reset", () => {
     const started = startTimer(createIdleTimer(), 0, 60_000, "Custom");
     expect(resetTimer(started)).toEqual(createIdleTimer());
+  });
+
+  it("previews presets, extends running timers, and computes ring progress", () => {
+    const p = previewTimer(PRESET_FOCUS_50_MS, "Fokus 50", PRESET_BREAK_10_MS);
+    expect(p).toMatchObject({ phase: "idle", durationMs: PRESET_FOCUS_50_MS, remainingMs: PRESET_FOCUS_50_MS, breakMs: PRESET_BREAK_10_MS });
+    expect(timerProgress(p)).toBe(1);
+
+    const running = startTimer(p, 0, 600_000, "Custom");
+    const halfway = tickTimer(running, 300_000);
+    expect(timerProgress(halfway)).toBeCloseTo(0.5, 3);
+    const extended = extendTimer(halfway, 300_000);
+    expect(extended.remainingMs).toBe(600_000);
+    expect(extended.durationMs).toBe(900_000);
+
+    expect(timerProgress({ ...extended, phase: "finished", remainingMs: 0 })).toBe(0);
+    expect(extendTimer(p, 300_000)).toEqual(p);
   });
 });

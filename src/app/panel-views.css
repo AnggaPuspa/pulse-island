@@ -117,15 +117,26 @@
   font-weight: var(--pi-weight-semibold);
 }
 
-.pi-timer-tab {
-  align-items: stretch;
-}
-
-.pi-timer-display {
-  text-align: center;
-  font-family: var(--pi-font-display-family);
-  font-size: var(--pi-font-display);
-  font-weight: var(--pi-weight-semibold);
-  line-height: var(--pi-line-display);
-  padding: var(--pi-space-8) 0;
-}
+.pi-timer-layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 18px; align-items: center; height: 100%; min-height: 0; }
+.pi-timer-dial-col { display: flex; align-items: center; justify-content: center; }
+.pi-timer-ring-wrap { position: relative; width: 168px; height: 168px; display: flex; align-items: center; justify-content: center; }
+.pi-timer-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pi-timer-ring-track { fill: none; stroke: var(--pi-progress-track); stroke-width: 4; }
+.pi-timer-ring-fill { fill: none; stroke: var(--pi-accent); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 220ms linear; }
+.pi-timer-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
+.pi-timer-phase { font-size: 10px; font-weight: var(--pi-weight-semibold); letter-spacing: 0.08em; color: var(--pi-accent); }
+.pi-timer-digits { font-family: var(--pi-font-display-family); font-size: 34px; font-weight: var(--pi-weight-semibold); line-height: 1.05; color: var(--pi-text-primary); }
+.pi-timer-eta { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--pi-text-tertiary); }
+.pi-timer-eta-icon { width: 11px; height: 11px; }
+.pi-timer-ctrl-col { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
+.pi-timer-badge { padding: 2px 8px; border-radius: var(--pi-radius-pill); border: var(--pi-hairline) solid var(--pi-stroke-subtle); background: var(--pi-surface-raised); font-size: 11px; font-weight: var(--pi-weight-semibold); color: var(--pi-text-secondary); }
+.pi-timer-badge-live { border-color: var(--pi-accent); color: var(--pi-accent); }
+.pi-timer-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pi-timer-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 10px; border: var(--pi-hairline) solid var(--pi-stroke-subtle); border-radius: 10px; background: var(--pi-surface-raised); color: var(--pi-text-primary); text-align: left; }
+.pi-timer-preset:hover { background: var(--pi-surface-hover); }
+.pi-timer-preset-active { border-color: var(--pi-accent); background: var(--pi-accent-muted); }
+.pi-timer-preset-title { font-size: 14px; font-weight: var(--pi-weight-semibold); }
+.pi-timer-preset-sub { font-size: 11px; color: var(--pi-text-tertiary); white-space: nowrap; }
+.pi-timer-custom-row { display: inline-flex; align-items: center; gap: 8px; }
+.pi-timer-actions { display: flex; align-items: center; gap: 8px; }
+.pi-timer-primary-btn { flex: 1; justify-content: center; }

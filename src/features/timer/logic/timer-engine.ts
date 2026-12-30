@@ -9,6 +9,8 @@ export interface TimerState {
   label: string;
 }
 
+export const PRESET_FOCUS_15_MS = 15 * 60 * 1000;
+export const PRESET_BREAK_3_MS = 3 * 60 * 1000;
 export const PRESET_FOCUS_25_MS = 25 * 60 * 1000;
 export const PRESET_BREAK_5_MS = 5 * 60 * 1000;
 export const PRESET_FOCUS_50_MS = 50 * 60 * 1000;
@@ -82,6 +84,38 @@ export function remainingAt(state: TimerState, nowMs: number): number {
   }
   const elapsed = nowMs - state.startedAtMs;
   return Math.max(0, state.remainingMs - elapsed);
+}
+
+export function previewTimer(durationMs: number, label: string, breakMs: number): TimerState {
+  const safeMs = Math.max(60 * 1000, durationMs);
+  return {
+    phase: "idle",
+    durationMs: safeMs,
+    remainingMs: safeMs,
+    startedAtMs: null,
+    breakMs,
+    label,
+  };
+}
+
+export function extendTimer(state: TimerState, deltaMs: number): TimerState {
+  if (state.phase !== "running" && state.phase !== "paused") {
+    return state;
+  }
+  const remainingMs = Math.max(60 * 1000, state.remainingMs + deltaMs);
+  const durationMs = Math.max(remainingMs, state.durationMs + deltaMs);
+  return { ...state, remainingMs, durationMs };
+}
+
+export function timerProgress(state: TimerState): number {
+  if (state.phase === "finished") return 0;
+  if (state.durationMs <= 0) return 1;
+  return Math.min(1, Math.max(0, state.remainingMs / state.durationMs));
+}
+
+export function formatFinishEta(nowMs: number, remainingMs: number): string {
+  const d = new Date(nowMs + Math.max(0, remainingMs));
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 export function formatCountdown(remainingMs: number): string {
